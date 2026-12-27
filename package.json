@@ -1,0 +1,25 @@
+{
+  "name": "bechedaw-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "npm@12.2.3",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n \"API,WEB\" -c \"cyan,magenta\" \"npm run dev --workspace=@bechedaw/api\" \"npm run dev --workspace=@bechedaw/web\"",
+    "dev:api": "npm run dev --workspace=@bechedaw/api",
+    "dev:web": "npm run dev --workspace=@bechedaw/web",
+    "build": "npm run build --workspace=@bechedaw/contracts && npm run build --workspace=@bechedaw/api && npm run build --workspace=@bechedaw/web",
+    "lint": "npm run lint --workspace=@bechedaw/contracts && npm run lint --workspace=@bechedaw/api && npm run lint --workspace=@bechedaw/web",
+    "typecheck": "npm run typecheck --workspace=@bechedaw/contracts && npm run typecheck --workspace=@bechedaw/api && npm run typecheck --workspace=@bechedaw/web",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,css}\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3"
+  }
+}

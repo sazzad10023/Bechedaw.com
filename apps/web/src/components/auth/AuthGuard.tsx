@@ -1,0 +1,100 @@
+"use client";
+
+import { useEffect, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Clock, ShieldAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSession } from "@/lib/auth-client";
+import type { SellerStatus, UserRole } from "@/types";
+
+interface SessionUserWithRole {
+  id: string;
+  name: string;
+  email: string;
+  role?: UserRole;
+  sellerStatus?: SellerStatus | null;
+}
+
+interface AuthGuardProps {
+  children: ReactNode;
+  allowedRoles?: UserRole[];
+  requireApprovedSeller?: boolean;
+}
+
+export function AuthGuard({
+  children,
+  allowedRoles,
+  requireApprovedSeller = false,
+}: AuthGuardProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { data: session, isPending } = useSession();
+
+  const user = session?.user as unknown as SessionUserWithRole | undefined;
+  const userRole: UserRole = user?.role || "user";
+
+  useEffect(() => {
+    if (isPending) return;
+
+    if (!session) {
+      router.replace(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+      return;
+    }
+
+    if (allowedRoles && !allowedRoles.includes(userRole)) {
+      router.replace("/unauthorized");
+    }
+  }, [allowedRoles, isPending, pathname, router, session, userRole]);
+
+  // Keep private routes from flashing or redirecting while session restores on reload
+  if (isPending || !session) {
+    return (
+      <div className="mx-auto max-w-5xl space-y-4 px-4 py-12">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-4 w-80" />
+        <div className="grid gap-4 pt-4 sm:grid-cols-3">
+          <Skeleton className="h-28 w-full" />
+          <Skeleton className="h-28 w-full" />
+          <Skeleton className="h-28 w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (allowedRoles && !allowedRoles.includes(userRole)) {
+    return null;
+  }
+
+  if (requireApprovedSeller && (userRole !== "seller" || user?.sellerStatus !== "approved")) {
+    const isRejected = user?.sellerStatus === "rejected";
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16">
+        <div className="rounded-2xl border border-border bg-card p-8 text-center shadow-sm">
+          <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-accent text-primary">
+            {isRejected ? <ShieldAlert className="h-6 w-6" /> : <Clock className="h-6 w-6" />}
+          </span>
+          <h1 className="text-xl font-bold text-foreground">
+            {isRejected ? "Seller Application Rejected" : "Seller Account Pending Approval"}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {isRejected
+              ? "Your seller application was not approved. Please contact support or review your business details."
+              : "Your seller account is currently awaiting admin approval. You can browse and buy items, but listing creation is unlocked once approved."}
+          </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <Link href="/listings">
+              <Button variant="outline">Browse Listings</Button>
+            </Link>
+            <Link href="/">
+              <Button>Back to Home</Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}
