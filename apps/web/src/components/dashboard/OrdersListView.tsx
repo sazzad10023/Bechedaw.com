@@ -2,8 +2,9 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { CheckCircle, Download, Eye, PackageOpen, Star } from "lucide-react";
+import { CheckCircle, Download, Eye, PackageOpen, Star, XCircle } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/dashboard/ConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,6 +27,10 @@ export interface BuyerOrderItem {
     name?: string;
     businessName?: string;
   } | null;
+  buyerId?: {
+    name?: string;
+    email?: string;
+  } | null;
 }
 
 export const formatCurrency = (amount: number): string =>
@@ -35,27 +40,82 @@ export const formatCurrency = (amount: number): string =>
     maximumFractionDigits: 0,
   }).format(amount);
 
-export const downloadReceipt = (order: BuyerOrderItem) => {
-  const lines = [
-    "BECHEDAW.COM PAYMENT RECEIPT",
-    "============================",
-    `Order ID: ${order._id}`,
-    `Date: ${new Date(order.createdAt).toLocaleString()}`,
-    `Item: ${order.listingId?.title ?? "Marketplace Item"}`,
-    `Seller: ${order.sellerId?.businessName || order.sellerId?.name || "Verified Seller"}`,
-    `Amount Paid: ${formatCurrency(order.amount)}`,
-    `Payment Status: ${order.paymentStatus.toUpperCase()}`,
-    `Order Status: ${order.status.toUpperCase()}`,
-    `Shipping Address: ${order.shippingAddress}`,
-  ].join("\n");
+const escapeHtml = (value: string): string =>
+  value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
-  const blob = new Blob([lines], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `bechedaw-receipt-${order._id}.txt`;
-  a.click();
-  URL.revokeObjectURL(url);
+/**
+ * Opens a printable receipt in a new window (browser print / save-as-PDF).
+ * Falls back to a plain-text download if the popup is blocked.
+ */
+export const downloadReceipt = (order: BuyerOrderItem, buyerName?: string) => {
+  const seller = order.sellerId?.businessName || order.sellerId?.name || "Verified Seller";
+  const buyer = buyerName || order.buyerId?.name || order.buyerId?.email || "Buyer";
+  const rows: Array<[string, string]> = [
+    ["Order ID", order._id],
+    ["Date", new Date(order.createdAt).toLocaleString()],
+    ["Item", order.listingId?.title ?? "Marketplace Item"],
+    ["Buyer", buyer],
+    ["Seller", seller],
+    ["Amount Paid", formatCurrency(order.amount)],
+    ["Payment Status", order.paymentStatus.toUpperCase()],
+    ["Order Status", order.status.toUpperCase()],
+    ["Shipping Address", order.shippingAddress],
+  ];
+
+  const printWindow = window.open("", "_blank", "width=720,height=900");
+  if (!printWindow) {
+    const lines = [
+      "BECHEDAW.COM PAYMENT RECEIPT",
+      "============================",
+      ...rows.map(([label, value]) => `${label}: ${value}`),
+    ].join("\n");
+    const blob = new Blob([lines], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `bechedaw-receipt-${order._id}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    return;
+  }
+
+  printWindow.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Bechedaw.com Receipt - ${escapeHtml(order._id)}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 40px; }
+  h1 { font-size: 22px; margin: 0; } h1 span { color: #0f766e; }
+  .subtitle { color: #6b7280; font-size: 13px; margin: 4px 0 24px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 10px 12px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+  td.label { width: 200px; font-weight: 600; color: #374151; background: #f9fafb; }
+  .total td { font-size: 16px; font-weight: 700; border-top: 2px solid #0f766e; }
+  .footer { margin-top: 28px; font-size: 12px; color: #6b7280; }
+  @media print { body { margin: 16px; } }
+</style>
+</head>
+<body>
+  <h1>Bechedaw<span>.com</span> Payment Receipt</h1>
+  <p class="subtitle">Community buy-and-sell marketplace</p>
+  <table>
+    ${rows
+      .map(
+        ([label, value]) =>
+          `<tr${label === "Amount Paid" ? ' class="total"' : ""}><td class="label">${escapeHtml(label)}</td><td>${escapeHtml(value)}</td></tr>`
+      )
+      .join("")}
+  </table>
+  <p class="footer">Thank you for shopping on Bechedaw.com. Keep this receipt for your records.</p>
+  <script>window.onload = function () { window.print(); };</script>
+</body>
+</html>`);
+  printWindow.document.close();
 };
 
 export function OrdersListView() {
@@ -65,6 +125,8 @@ export function OrdersListView() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<BuyerOrderItem | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   const loadOrders = async () => {
     try {
@@ -88,6 +150,21 @@ export function OrdersListView() {
       await loadOrders();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to update order");
+    }
+  };
+
+  const handleCancelOrder = async () => {
+    if (!cancelTarget) return;
+    setCancelling(true);
+    try {
+      await apiRequest(`/api/orders/${cancelTarget._id}/cancel`, { method: "PATCH" });
+      toast.success("Order cancelled");
+      setCancelTarget(null);
+      await loadOrders();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to cancel order");
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -196,6 +273,18 @@ export function OrdersListView() {
                       </Button>
                     )}
 
+                    {order.status === "pending" && order.paymentStatus !== "paid" && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setCancelTarget(order)}
+                        className="gap-1 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <XCircle className="h-3.5 w-3.5" />
+                        Cancel Order
+                      </Button>
+                    )}
+
                     {order.status === "shipped" && (
                       <Button
                         size="sm"
@@ -225,6 +314,20 @@ export function OrdersListView() {
           </tbody>
         </table>
       </div>
+
+      <ConfirmDialog
+        open={cancelTarget !== null}
+        title="Cancel this order?"
+        description={
+          cancelTarget
+            ? `Order #${cancelTarget._id.slice(-8)} (${cancelTarget.listingId?.title ?? "item"}) will be cancelled. This cannot be undone.`
+            : ""
+        }
+        confirmLabel="Cancel Order"
+        loading={cancelling}
+        onConfirm={() => void handleCancelOrder()}
+        onCancel={() => setCancelTarget(null)}
+      />
 
       {reviewingOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">

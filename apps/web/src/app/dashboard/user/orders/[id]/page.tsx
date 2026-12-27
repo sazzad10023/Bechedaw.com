@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, CheckCircle, Download, Star } from "lucide-react";
+import { ArrowLeft, CheckCircle, Download, Star, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth/AuthGuard";
+import { ConfirmDialog } from "@/components/dashboard/ConfirmDialog";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import {
   downloadReceipt,
@@ -16,6 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiRequest } from "@/lib/api-client";
+import { useSession } from "@/lib/auth-client";
+import type { UserRole } from "@/types";
 
 interface OrderDetail extends BuyerOrderItem {
   statusHistory?: Array<{ status: string; changedAt: string }>;
@@ -46,6 +49,11 @@ function OrderDetailsContent() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const { data: session } = useSession();
+  const shellRole: UserRole =
+    (session?.user as { role?: UserRole } | undefined)?.role === "seller" ? "seller" : "user";
 
   const loadOrder = useCallback(async () => {
     try {
@@ -73,6 +81,21 @@ function OrderDetailsContent() {
     }
   };
 
+  const handleCancelOrder = async () => {
+    if (!order) return;
+    setCancelling(true);
+    try {
+      await apiRequest(`/api/orders/${order._id}/cancel`, { method: "PATCH" });
+      toast.success("Order cancelled");
+      setCancelOpen(false);
+      await loadOrder();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to cancel order");
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   const handleLeaveReview = async (e: FormEvent) => {
     e.preventDefault();
     if (!order) return;
@@ -92,8 +115,8 @@ function OrderDetailsContent() {
   };
 
   return (
-    <DashboardShell role="user" title="Order Details" subtitle={`Order #${params.id.slice(-8)}`}>
-      <Link href="/dashboard/user/orders" className="mb-5 inline-flex">
+    <DashboardShell role={shellRole} title="Order Details" subtitle={`Order #${params.id.slice(-8)}`}>
+      <Link href={shellRole === "seller" ? "/dashboard/seller/purchases" : "/dashboard/user/orders"} className="mb-5 inline-flex">
         <Button variant="ghost" size="sm" className="gap-1.5">
           <ArrowLeft className="h-4 w-4" />
           Back to Orders
@@ -137,10 +160,20 @@ function OrderDetailsContent() {
                     Mark as Delivered
                   </Button>
                 )}
+                {order.status === "pending" && order.paymentStatus !== "paid" && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setCancelOpen(true)}
+                    className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    <XCircle className="h-4 w-4" />
+                    Cancel Order
+                  </Button>
+                )}
                 {order.paymentStatus === "paid" && (
                   <Button
                     variant="outline"
-                    onClick={() => downloadReceipt(order)}
+                    onClick={() => downloadReceipt(order, session?.user?.name)}
                     className="gap-1.5"
                   >
                     <Download className="h-4 w-4" />
@@ -234,6 +267,19 @@ function OrderDetailsContent() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={cancelOpen}
+        title="Cancel this order?"
+        description={
+          order
+            ? `Order #${order._id.slice(-8)} (${order.listingId?.title ?? "item"}) will be cancelled. This cannot be undone.`
+            : ""
+        }
+        confirmLabel="Cancel Order"
+        loading={cancelling}
+        onConfirm={() => void handleCancelOrder()}
+        onCancel={() => setCancelOpen(false)}
+      />
     </DashboardShell>
   );
 }
