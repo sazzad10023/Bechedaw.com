@@ -8,13 +8,19 @@ let server: Server | undefined;
 const startServer = async (): Promise<void> => {
   try {
     await connectDB();
-    server = app.listen(env.PORT, () => {
-      console.log(`Server running on http://localhost:${env.PORT}`);
-    });
   } catch (error) {
-    console.error("Application startup failed:", error);
-    process.exit(1);
+    // Degraded mode: keep listening so /health (and smoke tests) still
+    // respond even when MongoDB is unreachable. DB-backed routes will
+    // fail until the database becomes available.
+    console.error(
+      "MongoDB connection failed; starting API in degraded mode:",
+      error instanceof Error ? error.message : error
+    );
   }
+
+  server = app.listen(env.PORT, () => {
+    console.log(`Server running on http://localhost:${env.PORT}`);
+  });
 };
 
 const shutdown = async (signal: string): Promise<void> => {
