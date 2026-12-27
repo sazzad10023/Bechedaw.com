@@ -5,6 +5,10 @@ import { requireRole, verifyAuth } from "../../middlewares/auth.middleware";
 import { AppError } from "../../utils/AppError";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
+import {
+  createNotification,
+  createNotifications,
+} from "../notification/notification.service";
 import { User } from "../user/user.model";
 import { SellerApplication } from "./sellerApplication.model";
 
@@ -61,6 +65,21 @@ router.post(
       userId: req.user!.id,
       status: "pending",
     });
+
+    await User.findByIdAndUpdate(req.user!.id, { sellerStatus: "pending" });
+
+    void (async () => {
+      const admins = await User.find({ role: "admin" }).select("_id").lean();
+      await createNotifications(
+        admins.map((admin) => ({
+          userId: admin._id,
+          title: "New seller application",
+          message: `${req.user!.name} applied to become a seller (${parsed.businessName}).`,
+          type: "seller_application" as const,
+          link: "/dashboard/admin/seller-applications",
+        }))
+      );
+    })();
 
     sendResponse(res, {
       statusCode: HTTP_STATUS.CREATED,
@@ -129,7 +148,28 @@ router.patch(
         businessName: application.businessName,
         businessDescription: application.businessDescription,
       });
+    } else {
+      await User.findByIdAndUpdate(application.userId, {
+        sellerStatus: "rejected",
+      });
     }
+
+    void createNotification({
+      userId: application.userId,
+      title:
+        parsed.status === "approved"
+          ? "Seller application approved"
+          : "Seller application rejected",
+      message:
+        parsed.status === "approved"
+          ? "Congratulations! You are now an approved seller and can post listings."
+          : `Your seller application was rejected.${parsed.rejectionReason ? ` Reason: ${parsed.rejectionReason}` : ""}`,
+      type: "seller_application",
+      link:
+        parsed.status === "approved"
+          ? "/dashboard/seller"
+          : "/dashboard/user/become-seller",
+    });
 
     sendResponse(res, {
       statusCode: HTTP_STATUS.OK,
