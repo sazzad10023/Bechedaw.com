@@ -7,8 +7,13 @@ import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 import { Category } from "../category/category.model";
 import { Listing } from "../listing/listing.model";
+import {
+  createNotification,
+  createNotifications,
+} from "../notification/notification.service";
 import { Order } from "../order/order.model";
 import { Payment } from "../payment/payment.model";
+import { getStripe } from "../payment/stripe";
 import { Review } from "../review/review.model";
 import { User } from "../user/user.model";
 
@@ -197,6 +202,21 @@ router.patch(
     const parsed = schema.parse(req.body);
     const updated = await Listing.findByIdAndUpdate(req.params.id, parsed, { new: true });
     if (!updated) throw new AppError(HTTP_STATUS.NOT_FOUND, "Listing not found");
+    if (parsed.status === "approved" || parsed.status === "rejected") {
+      void createNotification({
+        userId: updated.sellerId,
+        title:
+          parsed.status === "approved"
+            ? "Your listing is live"
+            : "Your listing was rejected",
+        message:
+          parsed.status === "approved"
+            ? `"${updated.title}" has been approved and is now visible to buyers.`
+            : `"${updated.title}" was rejected by an admin. Please review it and try again.`,
+        type: "listing",
+        link: "/dashboard/seller/listings",
+      });
+    }
     sendResponse(res, {
       statusCode: HTTP_STATUS.OK,
       message: "Listing updated",
@@ -294,6 +314,54 @@ router.patch(
       throw new AppError(HTTP_STATUS.BAD_REQUEST, "Order is already refunded");
     }
 
+    // Attempt a real Stripe refund first when we have a Stripe payment
+    // id and a configured key. If Stripe rejects it, surface the error
+    // and leave the DB untouched so the admin can retry. Without a key
+    // or Stripe id (e.g. demo data), fall back to a DB-only refund.
+    const paidPayment = await Payment.findOne({
+      orderId: order._id,
+      status: "paid",
+    }).sort({ createdAt: -1 });
+
+    const stripe = getStripe();
+    let stripeRefundId: string | null = null;
+
+    if (stripe && paidPayment) {
+      let paymentIntentId: string | undefined;
+      if (paidPayment.transactionId.startsWith("pi_")) {
+        paymentIntentId = paidPayment.transactionId;
+      } else if (paidPayment.stripeSessionId) {
+        try {
+          const session = await stripe.checkout.sessions.retrieve(
+            paidPayment.stripeSessionId
+          );
+          paymentIntentId =
+            typeof session.payment_intent === "string"
+              ? session.payment_intent
+              : session.payment_intent?.id;
+        } catch {
+          paymentIntentId = undefined;
+        }
+      }
+
+      if (paymentIntentId) {
+        try {
+          const refund = await stripe.refunds.create({
+            payment_intent: paymentIntentId,
+          });
+          stripeRefundId = refund.id;
+        } catch (error) {
+          throw new AppError(
+            HTTP_STATUS.BAD_GATEWAY,
+            error instanceof Error
+              ? `Stripe refund failed: ${error.message}`
+              : "Stripe refund failed"
+          );
+        }
+      }
+    }
+
+    const wasDelivered = order.status === "delivered";
     order.status = "refunded";
     order.paymentStatus = "refunded";
     order.statusHistory.push({ status: "refunded", changedAt: new Date() });
@@ -301,10 +369,37 @@ router.patch(
 
     await Payment.updateMany({ orderId: order._id, status: "paid" }, { status: "refunded" });
 
+    // Relist the item unless it was already delivered to the buyer.
+    if (!wasDelivered) {
+      await Listing.updateOne(
+        { _id: order.listingId, status: "sold" },
+        { status: "approved" }
+      );
+    }
+
+    void createNotifications([
+      {
+        userId: order.buyerId,
+        title: "Refund issued",
+        message: `Your order ${order._id.toString()} (৳${order.amount}) has been refunded.`,
+        type: "refund",
+        link: `/dashboard/user/orders/${order._id.toString()}`,
+      },
+      {
+        userId: order.sellerId,
+        title: "Order refunded",
+        message: `Order ${order._id.toString()} (৳${order.amount}) was refunded by an admin.`,
+        type: "refund",
+        link: "/dashboard/seller/sales",
+      },
+    ]);
+
     sendResponse(res, {
       statusCode: HTTP_STATUS.OK,
-      message: "Order refunded successfully",
-      data: order,
+      message: stripeRefundId
+        ? "Order refunded successfully via Stripe"
+        : "Order refunded successfully",
+      data: { ...order.toObject(), stripeRefundId },
     });
   })
 );
