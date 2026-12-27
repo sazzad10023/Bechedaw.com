@@ -7,6 +7,7 @@ import { AuthGuard } from "@/components/auth/AuthGuard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { apiRequest } from "@/lib/api-client";
 
 interface SellerProfileData {
@@ -83,7 +84,7 @@ function SellerProfileContent() {
       subtitle="Manage your business details and personal contact information."
     >
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading profile...</p>
+        <div className="space-y-4"><Skeleton className="h-8 w-56" /><Skeleton className="h-40 w-full" /></div>
       ) : (
         <form
           onSubmit={handleSubmit}

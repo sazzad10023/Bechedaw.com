@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Clock, ShieldAlert } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/lib/auth-client";
@@ -80,15 +81,24 @@ export function AuthGuard({
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {isRejected
-              ? "Your seller application was not approved. Please contact support or review your business details."
+              ? "Your seller application was not approved. Review the reason and submit a new application with updated details."
               : "Your seller account is currently awaiting admin approval. You can browse and buy items, but listing creation is unlocked once approved."}
           </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link href="/listings">
-              <Button variant="outline">Browse Listings</Button>
+          <p className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+            Application status:
+            <Badge variant={isRejected ? "destructive" : "secondary"} className="capitalize">
+              {user?.sellerStatus ?? "pending"}
+            </Badge>
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link href="/dashboard/user/become-seller">
+              <Button>{isRejected ? "Review & Re-apply" : "View Application Status"}</Button>
+            </Link>
+            <Link href="/dashboard/user/wishlist">
+              <Button variant="outline">My Wishlist</Button>
             </Link>
             <Link href="/">
-              <Button>Back to Home</Button>
+              <Button variant="outline">Back to Home</Button>
             </Link>
           </div>
         </div>

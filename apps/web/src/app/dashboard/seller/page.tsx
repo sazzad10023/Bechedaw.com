@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Package, PlusCircle, ShoppingBag, Truck, Wallet } from "lucide-react";
+import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { formatCurrency } from "@/components/dashboard/OrdersListView";
@@ -41,8 +42,8 @@ function SellerOverviewContent() {
       try {
         const res = await apiRequest<SellerAnalyticsData>("/api/analytics/seller");
         setData(res.data ?? null);
-      } catch {
-        // Fallback to zeroed overview
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Failed to load seller analytics");
       } finally {
         setLoading(false);
       }

@@ -8,6 +8,7 @@ import { AuthGuard } from "@/components/auth/AuthGuard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { apiRequest } from "@/lib/api-client";
 
 interface ListingDetailResponse {
@@ -99,7 +100,7 @@ function EditListingContent() {
       subtitle="Update listing details and product images."
     >
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading listing...</p>
+        <div className="space-y-4"><Skeleton className="h-8 w-56" /><Skeleton className="h-40 w-full" /></div>
       ) : (
         <div className="max-w-2xl space-y-4">
           {hasConfirmedOrders && (
