@@ -26,7 +26,9 @@ const validatePassword = (password: string): string | null => {
 function RegisterFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialRole = searchParams.get("role") === "seller" ? "seller" : "user";
+  // Accept both ?role=seller (home/become-seller CTAs) and ?role=sell.
+  const roleParam = searchParams.get("role");
+  const initialRole = roleParam === "seller" || roleParam === "sell" ? "seller" : "user";
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
