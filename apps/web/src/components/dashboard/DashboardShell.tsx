@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   FolderTree,
+  Heart,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -21,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { NotificationsBell } from "@/components/dashboard/NotificationsBell";
 import { Button } from "@/components/ui/button";
 import { signOut, useSession } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
@@ -36,6 +38,7 @@ const USER_LINKS: SidebarLink[] = [
   { label: "Overview", href: "/dashboard/user", icon: LayoutDashboard },
   { label: "My Orders", href: "/dashboard/user/orders", icon: ShoppingCart },
   { label: "My Reviews", href: "/dashboard/user/reviews", icon: Star },
+  { label: "Wishlist", href: "/dashboard/user/wishlist", icon: Heart },
   { label: "Become a Seller", href: "/dashboard/user/become-seller", icon: Store },
   { label: "Profile Settings", href: "/dashboard/user/profile", icon: User },
 ];
@@ -46,6 +49,7 @@ const SELLER_LINKS: SidebarLink[] = [
   { label: "Create Listing", href: "/dashboard/seller/listings/create", icon: PlusCircle },
   { label: "My Sales", href: "/dashboard/seller/sales", icon: ShoppingBag },
   { label: "My Purchases", href: "/dashboard/seller/purchases", icon: ShoppingCart },
+  { label: "Wishlist", href: "/dashboard/user/wishlist", icon: Heart },
   { label: "Profile Settings", href: "/dashboard/seller/profile", icon: User },
 ];
 
@@ -198,6 +202,8 @@ export function DashboardShell({ role, title, subtitle, children }: DashboardShe
             </div>
           </div>
 
+          <div className="flex items-center gap-3">
+            <NotificationsBell />
           {user && (
             <div className="flex items-center gap-2.5 rounded-full border border-border bg-muted/40 py-1 pl-1.5 pr-3">
               {profileImage ? (
@@ -218,6 +224,7 @@ export function DashboardShell({ role, title, subtitle, children }: DashboardShe
               </div>
             </div>
           )}
+          </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
