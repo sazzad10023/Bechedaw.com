@@ -126,3 +126,23 @@
 | `GET` | `/admin/transactions` | List all payment transactions & platform revenue |
 | `GET` | `/admin/reviews` | List all reviews |
 | `DELETE` | `/admin/reviews/:id` | Remove abusive/fraudulent review |
+
+---
+
+## Implemented Additions (Stripe, AI, Wishlist, Notifications)
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `POST` | `/orders` | Create order from DB listing price (buyer; blocks own/sold/duplicate active orders) |
+| `PATCH` | `/orders/:id/cancel` | Cancel pending unpaid order (buyer owner or admin) |
+| `POST` | `/payments/checkout` | Create Stripe Checkout session for an order (503 if Stripe not configured) |
+| `GET` | `/payments/verify/:sessionId` | Verify Stripe session server-side and finalize payment idempotently |
+| `POST` | `/payments/webhook` | Stripe webhook (raw body, signature verified) for `checkout.session.completed` |
+| `GET` | `/payments/my` | Buyer payment history |
+| `GET` | `/payments/seller-sales` | Approved seller payment history |
+| `POST` | `/ai/chat` | Bechedaw Assistant: Gemini reply grounded in real approved listings, deterministic fallback without a key |
+| `GET` | `/users/me/wishlist` | Saved listings (populated) |
+| `POST` | `/users/me/wishlist` / `/users/me/wishlist/:listingId` | Add to wishlist (idempotent) |
+| `DELETE` | `/users/me/wishlist/:listingId` | Remove from wishlist |
+| `GET` | `/notifications` | Own notifications + unread count |
+| `PATCH` | `/notifications/:id/read`, `/notifications/read-all` | Mark notification(s) read |
