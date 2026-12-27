@@ -119,6 +119,7 @@ router.get(
     const activeListings = (counts.approved ?? 0) + (counts.active ?? 0);
     const pendingListings = counts.pending ?? 0;
     const soldListings = counts.sold ?? 0;
+    const rejectedListings = counts.rejected ?? 0;
     const totalListings = activeListings + pendingListings + soldListings + (counts.rejected ?? 0);
 
     const ordersSummary = orderStats[0] ?? {
@@ -136,6 +137,7 @@ router.get(
           active: activeListings,
           pending: pendingListings,
           sold: soldListings,
+          rejected: rejectedListings,
         },
         totalOrdersReceived: ordersSummary.totalOrdersReceived,
         totalSalesRevenue: ordersSummary.totalSalesRevenue,
@@ -158,6 +160,7 @@ router.get(
       orderSummary,
       monthlyListings,
       monthlyOrders,
+      popularCategories,
     ] = await Promise.all([
       User.aggregate([
         {
@@ -217,6 +220,29 @@ router.get(
         { $limit: 12 },
         { $project: { _id: 0, month: "$_id", orders: 1, revenue: 1 } },
       ]),
+      Listing.aggregate([
+        { $match: { isDeleted: { $ne: true } } },
+        { $group: { _id: "$categoryId", count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 6 },
+        {
+          $lookup: {
+            from: "categories",
+            localField: "_id",
+            foreignField: "_id",
+            as: "categoryInfo",
+          },
+        },
+        {
+          $project: {
+            _id: 0,
+            category: {
+              $ifNull: [{ $arrayElemAt: ["$categoryInfo.name", 0] }, "General"],
+            },
+            count: 1,
+          },
+        },
+      ]),
     ]);
 
     let totalUsers = 0;
@@ -239,6 +265,7 @@ router.get(
     const activeListings = (listingMap.approved ?? 0) + (listingMap.active ?? 0);
     const pendingListings = listingMap.pending ?? 0;
     const soldListings = listingMap.sold ?? 0;
+    const rejectedListings = listingMap.rejected ?? 0;
     const totalListings = activeListings + pendingListings + soldListings + (listingMap.rejected ?? 0);
 
     const ordersAgg = orderSummary[0] ?? { totalOrders: 0, totalRevenue: 0 };
@@ -254,11 +281,13 @@ router.get(
           active: activeListings,
           pending: pendingListings,
           sold: soldListings,
+          rejected: rejectedListings,
         },
         totalOrders: ordersAgg.totalOrders,
         totalRevenue: ordersAgg.totalRevenue,
         monthlyListings,
         monthlyOrders,
+        popularCategories,
       },
     });
   })
