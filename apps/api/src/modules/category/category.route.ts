@@ -20,11 +20,30 @@ const router = Router();
 router.get(
   "/",
   catchAsync(async (_req: Request, res: Response) => {
-    const categories = await Category.find({ isActive: true }).sort({ name: 1 });
+    const categories = await Category.find({ isActive: true })
+      .sort({ name: 1 })
+      .lean();
+
+    const counts = await Listing.aggregate([
+      {
+        $match: {
+          status: { $in: ["approved", "active"] },
+          isDeleted: { $ne: true },
+        },
+      },
+      { $group: { _id: "$categoryId", count: { $sum: 1 } } },
+    ]);
+    const countByCategory = new Map<string, number>(
+      counts.map((row) => [String(row._id), row.count as number])
+    );
+
     sendResponse(res, {
       statusCode: HTTP_STATUS.OK,
       message: "Categories fetched successfully",
-      data: categories,
+      data: categories.map((category) => ({
+        ...category,
+        listingCount: countByCategory.get(category._id.toString()) ?? 0,
+      })),
     });
   })
 );
