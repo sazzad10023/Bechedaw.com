@@ -77,6 +77,53 @@ const deleteUser = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+
+const getMyWishlist = catchAsync(async (req: Request, res: Response) => {
+  if (!req.user) {
+    throw new AppError(HTTP_STATUS.UNAUTHORIZED, "Authentication required");
+  }
+  const result = await UserServices.getWishlist(req.user.id);
+  sendResponse(res, {
+    statusCode: HTTP_STATUS.OK,
+    message: "Wishlist fetched successfully",
+    data: result,
+  });
+});
+
+const addToMyWishlist = catchAsync(async (req: Request, res: Response) => {
+  if (!req.user) {
+    throw new AppError(HTTP_STATUS.UNAUTHORIZED, "Authentication required");
+  }
+  // Support both POST /me/wishlist/:listingId and POST /me/wishlist { listingId }
+  const listingId =
+    (req.params.listingId as string | undefined) ??
+    (typeof req.body?.listingId === "string" ? req.body.listingId : undefined);
+  if (!listingId) {
+    throw new AppError(HTTP_STATUS.BAD_REQUEST, "Listing ID is required");
+  }
+  const result = await UserServices.addToWishlist(req.user.id, listingId);
+  sendResponse(res, {
+    statusCode: HTTP_STATUS.OK,
+    message: "Listing added to wishlist",
+    data: result,
+  });
+});
+
+const removeFromMyWishlist = catchAsync(async (req: Request, res: Response) => {
+  if (!req.user) {
+    throw new AppError(HTTP_STATUS.UNAUTHORIZED, "Authentication required");
+  }
+  const result = await UserServices.removeFromWishlist(
+    req.user.id,
+    req.params.listingId as string
+  );
+  sendResponse(res, {
+    statusCode: HTTP_STATUS.OK,
+    message: "Listing removed from wishlist",
+    data: result,
+  });
+});
+
 export const UserControllers = {
   getMyProfile,
   updateMyProfile,
@@ -84,4 +131,7 @@ export const UserControllers = {
   getSingleUser,
   updateUser,
   deleteUser,
+  getMyWishlist,
+  addToMyWishlist,
+  removeFromMyWishlist,
 };
