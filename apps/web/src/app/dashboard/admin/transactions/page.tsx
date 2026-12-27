@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Receipt, Wallet, ShieldAlert } from "lucide-react";
+import { Receipt, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
@@ -104,7 +104,7 @@ function ManageTransactionsContent() {
                 <Receipt className="h-4 w-4" /> All Transactions
               </h2>
             </div>
-            {data?.transactions.length === 0 ? (
+            {!data?.transactions.length ? (
               <div className="px-6 py-8 text-center text-sm text-muted-foreground">
                 <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
                 <p>No transactions recorded yet.</p>
@@ -125,7 +125,7 @@ function ManageTransactionsContent() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {data.transactions.map((tx) => (
+                    {(data?.transactions ?? []).map((tx) => (
                       <tr key={tx._id} className="hover:bg-muted/30">
                         <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
                           {tx.transactionId.slice(-12)}
