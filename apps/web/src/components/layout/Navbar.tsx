@@ -115,7 +115,7 @@ export function Navbar({ user: userProp, onLogout }: NavbarProps) {
     const trimmed = searchQuery.trim();
     setMobileMenuOpen(false);
     if (trimmed) {
-      router.push(`/listings?q=${encodeURIComponent(trimmed)}`);
+      router.push(`/listings?search=${encodeURIComponent(trimmed)}`);
     } else {
       router.push("/listings");
     }
