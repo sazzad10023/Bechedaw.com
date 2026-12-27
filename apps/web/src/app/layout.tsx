@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Toaster } from "sonner";
+import { BechedawAssistant } from "@/components/ai/BechedawAssistant";
+import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import "./globals.css";
 
@@ -15,9 +17,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen antialiased">
+      <body className="flex min-h-screen flex-col antialiased">
         <Navbar />
-        {children}
+        <div className="flex-1">{children}</div>
+        <Footer />
+        <BechedawAssistant />
         <Toaster richColors position="top-right" />
       </body>
     </html>
