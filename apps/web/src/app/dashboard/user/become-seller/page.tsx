@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { apiRequest } from "@/lib/api-client";
 
 interface SellerApplicationRecord {
@@ -78,7 +79,13 @@ function BecomeSellerContent() {
   };
 
   if (loading) {
-    return <div className="mx-auto max-w-2xl px-4 py-12 text-sm text-muted-foreground">Loading...</div>;
+    return (
+      <div className="mx-auto max-w-2xl space-y-4 px-4 py-12">
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-48 w-full" />
+      </div>
+    );
   }
 
   return (
@@ -208,7 +215,7 @@ function BecomeSellerContent() {
 
 export default function BecomeSellerPage() {
   return (
-    <AuthGuard allowedRoles={["user"]}>
+    <AuthGuard allowedRoles={["user", "seller"]}>
       <BecomeSellerContent />
     </AuthGuard>
   );

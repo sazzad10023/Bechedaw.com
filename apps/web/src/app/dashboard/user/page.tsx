@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Heart, ShoppingCart, Star, Wallet } from "lucide-react";
+import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { formatCurrency } from "@/components/dashboard/OrdersListView";
@@ -41,8 +42,8 @@ function UserOverviewContent() {
       try {
         const res = await apiRequest<UserAnalyticsData>("/api/analytics/user");
         if (active) setData(res.data ?? null);
-      } catch {
-        // Fallback to empty overview
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Failed to load your dashboard");
       } finally {
         if (active) setLoading(false);
       }
@@ -78,11 +79,14 @@ function UserOverviewContent() {
               value={formatCurrency(data?.totalAmountSpent ?? 0)}
               icon={Wallet}
             />
-            <StatCard
-              label="Wishlist Count"
-              value={data?.wishlistCount ?? 0}
-              icon={Heart}
-            />
+            <Link href="/dashboard/user/wishlist" className="block transition-opacity hover:opacity-90">
+              <StatCard
+                label="Wishlist Count"
+                value={data?.wishlistCount ?? 0}
+                icon={Heart}
+                hint="View saved listings"
+              />
+            </Link>
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
