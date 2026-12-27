@@ -1,13 +1,155 @@
 import { Router, type Request, type Response } from "express";
+import { z } from "zod";
 import { HTTP_STATUS } from "../../constants/httpStatus";
 import { requireApprovedSeller, verifyAuth } from "../../middlewares/auth.middleware";
 import { AppError } from "../../utils/AppError";
 import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
+import { Listing } from "../listing/listing.model";
+import { createNotification } from "../notification/notification.service";
 import { Review } from "../review/review.model";
 import { Order } from "./order.model";
 
 const router = Router();
+
+const createOrderSchema = z.object({
+  listingId: z.string().min(1, "Listing ID is required"),
+  shippingAddress: z
+    .string()
+    .trim()
+    .min(5, "Shipping address is required")
+    .max(500),
+});
+
+// Buyer: Place an order. Price and seller always come from the listing
+// in the database, never from the client.
+router.post(
+  "/",
+  verifyAuth,
+  catchAsync(async (req: Request, res: Response) => {
+    const { listingId, shippingAddress } = createOrderSchema.parse(req.body);
+
+    const listing = await Listing.findById(listingId);
+    if (!listing || listing.isDeleted) {
+      throw new AppError(HTTP_STATUS.NOT_FOUND, "Listing not found");
+    }
+    if (listing.status === "sold") {
+      throw new AppError(HTTP_STATUS.CONFLICT, "This item has already been sold");
+    }
+    if (listing.status !== "approved" && listing.status !== "active") {
+      throw new AppError(
+        HTTP_STATUS.BAD_REQUEST,
+        "This listing is not available for purchase"
+      );
+    }
+    if (listing.sellerId.toString() === req.user!.id) {
+      throw new AppError(
+        HTTP_STATUS.BAD_REQUEST,
+        "You cannot order your own listing"
+      );
+    }
+
+    const duplicateActiveOrder = await Order.findOne({
+      buyerId: req.user!.id,
+      listingId: listing._id,
+      status: { $in: ["pending", "confirmed", "shipped"] },
+    });
+    if (duplicateActiveOrder) {
+      throw new AppError(
+        HTTP_STATUS.CONFLICT,
+        "You already have an active order for this listing"
+      );
+    }
+
+    const order = await Order.create({
+      buyerId: req.user!.id,
+      sellerId: listing.sellerId,
+      listingId: listing._id,
+      amount: listing.price,
+      status: "pending",
+      paymentStatus: "unpaid",
+      shippingAddress,
+      statusHistory: [{ status: "pending", changedAt: new Date() }],
+    });
+
+    void createNotification({
+      userId: listing.sellerId,
+      title: "New order received",
+      message: `${req.user!.name} placed an order for "${listing.title}" (৳${listing.price}).`,
+      type: "order",
+      link: "/dashboard/seller/sales",
+    });
+
+    sendResponse(res, {
+      statusCode: HTTP_STATUS.CREATED,
+      message: "Order placed successfully",
+      data: order,
+    });
+  })
+);
+
+// Buyer owner (or admin): Cancel a pending, unpaid order
+router.patch(
+  "/:id/cancel",
+  verifyAuth,
+  catchAsync(async (req: Request, res: Response) => {
+    const order = await Order.findById(req.params.id);
+    if (!order) {
+      throw new AppError(HTTP_STATUS.NOT_FOUND, "Order not found");
+    }
+    if (order.buyerId.toString() !== req.user!.id && req.user!.role !== "admin") {
+      throw new AppError(
+        HTTP_STATUS.FORBIDDEN,
+        "You can only cancel your own orders"
+      );
+    }
+    if (order.status !== "pending") {
+      throw new AppError(
+        HTTP_STATUS.BAD_REQUEST,
+        `Only pending orders can be cancelled (this order is ${order.status})`
+      );
+    }
+    if (order.paymentStatus === "paid") {
+      throw new AppError(
+        HTTP_STATUS.BAD_REQUEST,
+        "A paid order cannot be cancelled directly. Please contact support for a refund."
+      );
+    }
+
+    order.status = "cancelled";
+    order.statusHistory.push({ status: "cancelled", changedAt: new Date() });
+    await order.save();
+
+    // Free the listing if it was somehow marked sold for this order and
+    // no other paid/confirmed order holds it.
+    const otherActiveOrder = await Order.findOne({
+      listingId: order.listingId,
+      _id: { $ne: order._id },
+      status: { $in: ["confirmed", "shipped", "delivered"] },
+      paymentStatus: "paid",
+    });
+    if (!otherActiveOrder) {
+      await Listing.updateOne(
+        { _id: order.listingId, status: "sold" },
+        { status: "approved" }
+      );
+    }
+
+    void createNotification({
+      userId: order.sellerId,
+      title: "Order cancelled",
+      message: `The buyer cancelled order ${order._id.toString()} (৳${order.amount}).`,
+      type: "order",
+      link: "/dashboard/seller/sales",
+    });
+
+    sendResponse(res, {
+      statusCode: HTTP_STATUS.OK,
+      message: "Order cancelled successfully",
+      data: order,
+    });
+  })
+);
 
 // Buyer (and Seller as Buyer): Get orders placed by current user
 router.get(
@@ -119,6 +261,14 @@ router.patch(
     order.statusHistory.push({ status: "shipped", changedAt: new Date() });
     await order.save();
 
+    void createNotification({
+      userId: order.buyerId,
+      title: "Your order has shipped",
+      message: `Order ${order._id.toString()} (৳${order.amount}) is on its way to you.`,
+      type: "shipping",
+      link: `/dashboard/user/orders/${order._id.toString()}`,
+    });
+
     sendResponse(res, {
       statusCode: HTTP_STATUS.OK,
       message: "Order marked as shipped",
@@ -157,6 +307,14 @@ router.patch(
     order.status = "delivered";
     order.statusHistory.push({ status: "delivered", changedAt: new Date() });
     await order.save();
+
+    void createNotification({
+      userId: order.sellerId,
+      title: "Order delivered",
+      message: `Order ${order._id.toString()} (৳${order.amount}) was marked as delivered.`,
+      type: "delivery",
+      link: "/dashboard/seller/sales",
+    });
 
     sendResponse(res, {
       statusCode: HTTP_STATUS.OK,
