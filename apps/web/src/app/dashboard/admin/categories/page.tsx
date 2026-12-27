@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Plus, ShieldAlert, Trash2, Edit } from "lucide-react";
+import { ShieldAlert, Trash2, Edit } from "lucide-react";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { ConfirmDialog } from "@/components/dashboard/ConfirmDialog";

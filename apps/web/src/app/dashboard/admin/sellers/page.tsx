@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Search, ShieldAlert, Store, Users, Clock, XCircle } from "lucide-react";
+import { Search, ShieldAlert, Store, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { ConfirmDialog } from "@/components/dashboard/ConfirmDialog";
@@ -51,6 +51,7 @@ function ManageSellersContent() {
   const [reviewingApp, setReviewingApp] = useState(false);
 
   const loadSellers = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await apiRequest<AdminSeller[]>(
         `/api/admin/sellers?sellerStatus=${encodeURIComponent(filter)}`
@@ -58,6 +59,8 @@ function ManageSellersContent() {
       setSellers(res.data ?? []);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to load sellers");
+    } finally {
+      setLoading(false);
     }
   }, [filter]);
 
