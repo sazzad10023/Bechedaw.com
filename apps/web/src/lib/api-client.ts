@@ -2,6 +2,17 @@ import { API_BASE_URL } from "@/constants/app";
 import { authClient } from "@/lib/auth-client";
 import type { ApiResponse } from "@/types";
 
+/** Error carrying the HTTP status so callers can branch (e.g. 503 = payments not configured). */
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
@@ -26,9 +37,9 @@ export async function apiRequest<T>(
     headers,
   });
 
-  const payload = (await response.json()) as ApiResponse<T>;
+  const payload = (await response.json().catch(() => ({}))) as ApiResponse<T>;
   if (!response.ok) {
-    throw new Error(payload.message || "Request failed");
+    throw new ApiError(payload.message || "Request failed", response.status);
   }
 
   return payload;
