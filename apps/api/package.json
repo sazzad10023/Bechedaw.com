@@ -10,7 +10,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
-    "seed": "tsx src/seed.ts"
+    "seed": "tsx src/seed.ts",
+    "reset-jwks": "tsx src/reset-jwks.ts"
   },
   "keywords": [],
   "type": "commonjs",
