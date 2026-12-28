@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getOrdersHref } from "@/constants/navigation";
 import { ApiError, apiRequest } from "@/lib/api-client";
-import { useSession } from "@/lib/auth-client";
+import { authClient, useSession } from "@/lib/auth-client";
 import { conditionLabel, formatPrice, getCategoryName, getSeller, getSellerName } from "@/lib/marketplace";
 import { cn } from "@/lib/utils";
 import type { Listing, Order, UserRole } from "@/types";
@@ -54,14 +54,9 @@ export default function CheckoutPage() {
   const params = useParams<{ listingId: string }>();
   const listingId = params.listingId;
   const router = useRouter();
-  const {
-    data: session,
-    isPending: sessionPending,
-    isRefetching: sessionRefetching,
-    refetch: refetchSession,
-  } = useSession();
-  const [sessionRecheckDone, setSessionRecheckDone] = useState(false);
-  const sessionRecheckStarted = useRef(false);
+  const { data: session, isPending: sessionPending } = useSession();
+  const [sessionVerified, setSessionVerified] = useState(false);
+  const sessionVerifyStarted = useRef(false);
 
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,19 +72,28 @@ export default function CheckoutPage() {
 
   /* Auth guard: bounce to login with a callback back to this checkout. */
   useEffect(() => {
-    if (sessionPending || sessionRefetching || session?.user) return;
-    // Session cache can be stale (null) right after login. Recheck once
-    // and wait for that request to finish before bouncing a signed-in
-    // buyer back to the login page.
-    if (!sessionRecheckStarted.current) {
-      sessionRecheckStarted.current = true;
-      refetchSession().finally(() => setSessionRecheckDone(true));
-      return;
-    }
-    if (!sessionRecheckDone) return;
-    toast.info("Please log in to complete your purchase.");
-    router.replace(`/login?callbackUrl=${encodeURIComponent(`/checkout/${listingId}`)}`);
-  }, [sessionPending, sessionRefetching, session, sessionRecheckDone, refetchSession, listingId, router]);
+    if (sessionPending || session?.user || sessionVerified) return;
+    if (sessionVerifyStarted.current) return;
+    sessionVerifyStarted.current = true;
+
+    // The useSession store can hold a stale null right after login even
+    // though the cookie is valid. Ask the server directly and only
+    // bounce to /login if it also says there is no session.
+    authClient
+      .getSession()
+      .then(({ data }) => {
+        if (data?.session) {
+          setSessionVerified(true);
+        } else {
+          toast.info("Please log in to complete your purchase.");
+          router.replace(`/login?callbackUrl=${encodeURIComponent(`/checkout/${listingId}`)}`);
+        }
+      })
+      .catch(() => {
+        toast.info("Please log in to complete your purchase.");
+        router.replace(`/login?callbackUrl=${encodeURIComponent(`/checkout/${listingId}`)}`);
+      });
+  }, [sessionPending, session, sessionVerified, listingId, router]);
 
   /* Prefill the recipient name from the signed-in user. */
   useEffect(() => {

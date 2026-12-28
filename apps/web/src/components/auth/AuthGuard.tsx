@@ -7,7 +7,7 @@ import { Clock, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSession } from "@/lib/auth-client";
+import { authClient, useSession } from "@/lib/auth-client";
 import type { SellerStatus, UserRole } from "@/types";
 
 interface SessionUserWithRole {
@@ -31,15 +31,15 @@ export function AuthGuard({
 }: AuthGuardProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { data: session, isPending, isRefetching, refetch } = useSession();
-  const [recheckDone, setRecheckDone] = useState(false);
-  const recheckStarted = useRef(false);
+  const { data: session, isPending } = useSession();
+  const [verified, setVerified] = useState(false);
+  const verifyStarted = useRef(false);
 
   const user = session?.user as unknown as SessionUserWithRole | undefined;
   const userRole: UserRole = user?.role || "user";
 
   useEffect(() => {
-    if (isPending || isRefetching) return;
+    if (isPending) return;
 
     if (session) {
       if (allowedRoles && !allowedRoles.includes(userRole)) {
@@ -48,22 +48,29 @@ export function AuthGuard({
       return;
     }
 
-    // Session cache can be stale (null) right after login. Recheck once
-    // and wait for that request to finish before bouncing a signed-in
-    // user back to the login page.
-    if (!recheckStarted.current) {
-      recheckStarted.current = true;
-      refetch().finally(() => setRecheckDone(true));
-      return;
-    }
+    if (verified || verifyStarted.current) return;
+    verifyStarted.current = true;
 
-    if (recheckDone) {
-      router.replace(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
-    }
-  }, [allowedRoles, isPending, isRefetching, pathname, recheckDone, refetch, router, session, userRole]);
+    // The useSession store can hold a stale null right after login even
+    // though the cookie is valid (navbar already shows the user). Ask
+    // the server directly and only bounce to /login if it also says
+    // there is no session.
+    authClient
+      .getSession()
+      .then(({ data }) => {
+        if (data?.session) {
+          setVerified(true);
+        } else {
+          router.replace(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+        }
+      })
+      .catch(() => {
+        router.replace(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+      });
+  }, [allowedRoles, isPending, pathname, router, session, userRole, verified]);
 
   // Keep private routes from flashing or redirecting while session restores on reload
-  if (isPending || !session) {
+  if (isPending || (!session && !verified)) {
     return (
       <div className="mx-auto max-w-5xl space-y-4 px-4 py-12">
         <Skeleton className="h-8 w-56" />
@@ -77,7 +84,7 @@ export function AuthGuard({
     );
   }
 
-  if (allowedRoles && !allowedRoles.includes(userRole)) {
+  if (session && allowedRoles && !allowedRoles.includes(userRole)) {
     return null;
   }
 
