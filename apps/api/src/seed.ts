@@ -64,6 +64,7 @@ interface SeedAccount {
   email: string;
   password: string;
   role: "admin" | "user" | "seller";
+  profileImage: string;
 }
 
 const ACCOUNTS: SeedAccount[] = [
@@ -72,18 +73,21 @@ const ACCOUNTS: SeedAccount[] = [
     email: process.env.ADMIN_EMAIL || "admin@bechedaw.com",
     password: process.env.ADMIN_PASSWORD || "Admin123",
     role: "admin",
+    profileImage: "https://randomuser.me/api/portraits/men/32.jpg",
   },
   {
     name: "Demo Buyer",
     email: process.env.USER_EMAIL || "user@bechedaw.com",
     password: process.env.USER_PASSWORD || "User123",
     role: "user",
+    profileImage: "https://randomuser.me/api/portraits/women/44.jpg",
   },
   {
     name: "Demo Seller",
     email: process.env.SELLER_EMAIL || "seller@bechedaw.com",
     password: process.env.SELLER_PASSWORD || "Seller123",
     role: "seller",
+    profileImage: "https://randomuser.me/api/portraits/men/75.jpg",
   },
 ];
 
@@ -278,6 +282,8 @@ const signUpViaWeb = async (account: SeedAccount): Promise<boolean> => {
       body: JSON.stringify({
         name: account.name,
         email: account.email,
+        profileImage: account.profileImage,
+        image: account.profileImage,
         password: account.password,
       }),
       signal: AbortSignal.timeout(10000),
@@ -332,6 +338,7 @@ const seed = async (): Promise<void> => {
     }
 
     user.role = account.role;
+    if (!user.profileImage) user.profileImage = account.profileImage;
     if (account.role === "seller") {
       user.sellerStatus = "approved";
       user.businessName = user.businessName || "Demo Traders BD";
