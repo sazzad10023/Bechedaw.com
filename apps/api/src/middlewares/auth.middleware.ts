@@ -24,7 +24,7 @@ declare global {
 
 type JoseModule = typeof import("jose", { with: { "resolution-mode": "import" } });
 let josePromise: Promise<JoseModule> | null = null;
-let jwks: ReturnType<JoseModule["createRemoteJWKSet"]> | null = null;
+const jwksCache = new Map<string, ReturnType<JoseModule["createRemoteJWKSet"]>>();
 
 const getJose = (): Promise<JoseModule> => {
   if (!josePromise) {
@@ -34,12 +34,42 @@ const getJose = (): Promise<JoseModule> => {
   return josePromise;
 };
 
-const getJWKS = async () => {
+const getJWKS = async (url: string) => {
   const { createRemoteJWKSet } = await getJose();
-  if (!jwks) {
-    jwks = createRemoteJWKSet(new URL(env.BETTER_AUTH_JWKS_URL));
+  let keySet = jwksCache.get(url);
+  if (!keySet) {
+    keySet = createRemoteJWKSet(new URL(url));
+    jwksCache.set(url, keySet);
   }
-  return jwks;
+  return keySet;
+};
+
+/**
+ * JWKS locations to try, in order. The configured URL comes first; the
+ * token issuer's own JWKS endpoint is the fallback so a misconfigured
+ * BETTER_AUTH_JWKS_URL / WEB_URL in production cannot reject every
+ * valid token. Only https issuers (or localhost in development) count.
+ */
+const jwksCandidates = (token: string): string[] => {
+  const candidates = [env.BETTER_AUTH_JWKS_URL, `${env.WEB_URL}/api/auth/jwks`];
+  try {
+    const payloadPart = token.split(".")[1];
+    const payload = JSON.parse(
+      Buffer.from(payloadPart, "base64url").toString("utf8")
+    ) as { iss?: string };
+    if (payload.iss) {
+      const issuer = new URL(payload.iss);
+      const trusted =
+        issuer.protocol === "https:" ||
+        (env.NODE_ENV !== "production" && issuer.hostname === "localhost");
+      if (trusted) {
+        candidates.push(`${issuer.origin}/api/auth/jwks`);
+      }
+    }
+  } catch {
+    // Malformed token: verification below will reject it.
+  }
+  return [...new Set(candidates)];
 };
 
 export const verifyAuth = async (
@@ -59,8 +89,29 @@ export const verifyAuth = async (
     }
 
     const { jwtVerify } = await getJose();
-    const keySet = await getJWKS();
-    const { payload } = await jwtVerify(token, keySet);
+    let payload: { sub?: string } | null = null;
+    let lastError: unknown = null;
+    for (const jwksUrl of jwksCandidates(token)) {
+      try {
+        const keySet = await getJWKS(jwksUrl);
+        payload = (await jwtVerify(token, keySet)).payload;
+        break;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (!payload) {
+      console.error(
+        "JWT verification failed:",
+        lastError instanceof Error ? lastError.message : lastError,
+        "| JWKS URL:",
+        env.BETTER_AUTH_JWKS_URL
+      );
+      throw new AppError(
+        HTTP_STATUS.UNAUTHORIZED,
+        "Invalid or expired authentication token"
+      );
+    }
     const userId = payload.sub;
 
     if (!userId) {
