@@ -115,7 +115,7 @@ export function BechedawAssistant() {
             className="fixed bottom-24 right-4 z-50 flex h-[min(34rem,calc(100dvh-8rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl sm:right-6"
           >
             {/* Header */}
-            <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-violet-700 to-violet-600 px-4 py-3.5 text-white">
+            <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-blue-900 to-blue-800 px-4 py-3.5 text-white">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20">
                   <Sparkles className="h-5 w-5" />
@@ -250,7 +250,7 @@ export function BechedawAssistant() {
         aria-expanded={open}
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
-        className="fixed bottom-5 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-violet-600 text-white shadow-xl transition-shadow hover:shadow-2xl sm:right-6"
+        className="fixed bottom-5 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-blue-800 to-blue-800 text-white shadow-xl transition-shadow hover:shadow-2xl sm:right-6"
       >
         {open ? <X className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}
         {!open && (

@@ -59,7 +59,7 @@ export function Footer() {
         {/* Brand */}
         <div className="lg:col-span-4">
           <Link href="/" className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-foreground">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-violet-600 text-white shadow-sm">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-800 to-blue-800 text-white shadow-sm">
               <ShoppingBag className="h-5 w-5" />
             </span>
             <span>

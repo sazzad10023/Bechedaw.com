@@ -133,7 +133,7 @@ export default function AboutPage() {
             ))}
           </ul>
         </div>
-        <div className="rounded-3xl border border-border bg-gradient-to-br from-violet-700 to-violet-600 p-8 text-white shadow-md sm:p-10">
+        <div className="rounded-3xl border border-border bg-gradient-to-br from-blue-900 to-blue-800 p-8 text-white shadow-md sm:p-10">
           <HeartHandshake className="h-10 w-10" />
           <blockquote className="mt-5 text-xl font-semibold leading-relaxed sm:text-2xl">
             “Bechedaw” means <em>sell it</em> — because the things sitting unused in your home are

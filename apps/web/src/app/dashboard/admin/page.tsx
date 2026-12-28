@@ -59,7 +59,7 @@ function AdminOverviewContent() {
     ? [
         { label: "Active", count: data.listings.active, barClass: "bg-primary" },
         { label: "Pending", count: data.listings.pending, barClass: "bg-amber-500" },
-        { label: "Sold", count: data.listings.sold, barClass: "bg-violet-600" },
+        { label: "Sold", count: data.listings.sold, barClass: "bg-blue-800" },
         {
           label: "Rejected",
           count: Math.max(
@@ -169,7 +169,7 @@ function AdminOverviewContent() {
                       </div>
                       <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
                         <div
-                          className="h-full rounded-full bg-violet-600"
+                          className="h-full rounded-full bg-blue-800"
                           style={{ width: `${(item.orders / maxOrderCount) * 100}%` }}
                         />
                       </div>
@@ -227,7 +227,7 @@ function AdminOverviewContent() {
                       </div>
                       <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
                         <div
-                          className="h-full rounded-full bg-violet-600"
+                          className="h-full rounded-full bg-blue-800"
                           style={{ width: `${(item.count / maxCategoryCount) * 100}%` }}
                         />
                       </div>
