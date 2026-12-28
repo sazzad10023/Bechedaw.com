@@ -1,13 +1,13 @@
 "use client";
 
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Loader2, LogIn } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { signIn, useSession } from "@/lib/auth-client";
+import { signIn } from "@/lib/auth-client";
 
 function LoginFormContent() {
   const searchParams = useSearchParams();
@@ -17,16 +17,6 @@ function LoginFormContent() {
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { data: session } = useSession();
-
-  // Already signed in (e.g. bounced here by a stale session cache):
-  // go straight to the destination instead of asking for login again.
-  useEffect(() => {
-    if (session?.user) {
-      window.location.assign(callbackUrl);
-    }
-  }, [session, callbackUrl]);
-
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
