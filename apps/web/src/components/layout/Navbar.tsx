@@ -130,8 +130,7 @@ export function Navbar({ user: userProp, onLogout }: NavbarProps) {
     }
     await signOut();
     toast.success("Logged out successfully");
-    router.push("/login");
-    router.refresh();
+    window.location.assign("/login");
   };
 
   const isActiveLink = (href: string): boolean => {

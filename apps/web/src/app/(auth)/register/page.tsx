@@ -2,7 +2,7 @@
 
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Loader2, ShoppingBag, Store, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,6 @@ const validatePassword = (password: string): string | null => {
 };
 
 function RegisterFormContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   // Accept both ?role=seller (home/become-seller CTAs) and ?role=sell.
   const roleParam = searchParams.get("role");
@@ -74,12 +73,11 @@ function RegisterFormContent() {
 
       if (role === "seller") {
         toast.success("Seller account created! An admin will review and approve your account.");
-        router.push("/dashboard/seller");
+        window.location.assign("/dashboard/seller");
       } else {
         toast.success("Account created successfully! Welcome to Bechedaw.com.");
-        router.push("/dashboard/user");
+        window.location.assign("/dashboard/user");
       }
-      router.refresh();
     } catch {
       setErrorMessage("Unable to create account right now. Please try again.");
       toast.error("Registration failed.");

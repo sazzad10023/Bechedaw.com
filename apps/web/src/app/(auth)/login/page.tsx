@@ -2,7 +2,7 @@
 
 import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Loader2, LogIn } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { signIn } from "@/lib/auth-client";
 
 function LoginFormContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/";
 
@@ -43,8 +42,9 @@ function LoginFormContent() {
       }
 
       toast.success("Welcome back to Bechedaw.com!");
-      router.push(callbackUrl);
-      router.refresh();
+      // Full-page navigation so the fresh session cookie is picked up
+      // everywhere (navbar avatar, checkout guard) without stale cache.
+      window.location.assign(callbackUrl);
     } catch {
       setErrorMessage("Unable to sign in right now. Please try again.");
       toast.error("Unable to sign in right now.");

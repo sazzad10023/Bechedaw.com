@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
   FolderTree,
@@ -73,7 +73,6 @@ interface DashboardShellProps {
 
 export function DashboardShell({ role, title, subtitle, children }: DashboardShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { data: session } = useSession();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -92,8 +91,7 @@ export function DashboardShell({ role, title, subtitle, children }: DashboardShe
   const handleLogout = async () => {
     await signOut();
     toast.success("Logged out successfully");
-    router.push("/login");
-    router.refresh();
+    window.location.assign("/login");
   };
 
   const SidebarContent = (

@@ -54,7 +54,8 @@ export default function CheckoutPage() {
   const params = useParams<{ listingId: string }>();
   const listingId = params.listingId;
   const router = useRouter();
-  const { data: session, isPending: sessionPending } = useSession();
+  const { data: session, isPending: sessionPending, refetch: refetchSession } = useSession();
+  const [sessionRechecked, setSessionRechecked] = useState(false);
 
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,11 +71,17 @@ export default function CheckoutPage() {
 
   /* Auth guard: bounce to login with a callback back to this checkout. */
   useEffect(() => {
-    if (!sessionPending && !session?.user) {
-      toast.info("Please log in to complete your purchase.");
-      router.replace(`/login?callbackUrl=${encodeURIComponent(`/checkout/${listingId}`)}`);
+    if (sessionPending || session?.user) return;
+    // Session cache can be stale right after login; recheck once before
+    // bouncing a signed-in buyer back to the login page.
+    if (!sessionRechecked) {
+      setSessionRechecked(true);
+      refetchSession();
+      return;
     }
-  }, [sessionPending, session, listingId, router]);
+    toast.info("Please log in to complete your purchase.");
+    router.replace(`/login?callbackUrl=${encodeURIComponent(`/checkout/${listingId}`)}`);
+  }, [sessionPending, session, sessionRechecked, refetchSession, listingId, router]);
 
   /* Prefill the recipient name from the signed-in user. */
   useEffect(() => {

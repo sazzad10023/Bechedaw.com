@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Clock, ShieldAlert } from "lucide-react";
@@ -31,13 +31,22 @@ export function AuthGuard({
 }: AuthGuardProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { data: session, isPending } = useSession();
+  const { data: session, isPending, refetch } = useSession();
+  const [rechecked, setRechecked] = useState(false);
 
   const user = session?.user as unknown as SessionUserWithRole | undefined;
   const userRole: UserRole = user?.role || "user";
 
   useEffect(() => {
     if (isPending) return;
+
+    // Session cache can be stale right after login; recheck once before
+    // bouncing a signed-in user back to the login page.
+    if (!session && !rechecked) {
+      setRechecked(true);
+      refetch();
+      return;
+    }
 
     if (!session) {
       router.replace(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
@@ -47,7 +56,7 @@ export function AuthGuard({
     if (allowedRoles && !allowedRoles.includes(userRole)) {
       router.replace("/unauthorized");
     }
-  }, [allowedRoles, isPending, pathname, router, session, userRole]);
+  }, [allowedRoles, isPending, pathname, rechecked, refetch, router, session, userRole]);
 
   // Keep private routes from flashing or redirecting while session restores on reload
   if (isPending || !session) {
