@@ -1,3 +1,4 @@
+import { createPublicKey, verify as cryptoVerify } from "crypto";
 import type { NextFunction, Request, Response } from "express";
 import type { SellerStatus, UserRole } from "@bechedaw/contracts";
 import env from "../config/env";
@@ -22,26 +23,80 @@ declare global {
   }
 }
 
-type JoseModule = typeof import("jose", { with: { "resolution-mode": "import" } });
-let josePromise: Promise<JoseModule> | null = null;
-const jwksCache = new Map<string, ReturnType<JoseModule["createRemoteJWKSet"]>>();
+interface Jwk {
+  kid?: string;
+  kty?: string;
+  crv?: string;
+  x?: string;
+  [key: string]: unknown;
+}
 
-const getJose = (): Promise<JoseModule> => {
-  if (!josePromise) {
-    const dynamicImport = new Function('return import("jose")') as () => Promise<JoseModule>;
-    josePromise = dynamicImport();
+const jwksCache = new Map<string, { keys: Jwk[]; fetchedAt: number }>();
+const JWKS_CACHE_MS = 10 * 60 * 1000;
+
+const fetchJwks = async (url: string): Promise<Jwk[]> => {
+  const cached = jwksCache.get(url);
+  if (cached && Date.now() - cached.fetchedAt < JWKS_CACHE_MS) {
+    return cached.keys;
   }
-  return josePromise;
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`JWKS fetch failed: ${response.status} ${url}`);
+  }
+  const body = (await response.json()) as { keys?: Jwk[] };
+  const keys = body.keys ?? [];
+  jwksCache.set(url, { keys, fetchedAt: Date.now() });
+  return keys;
 };
 
-const getJWKS = async (url: string) => {
-  const { createRemoteJWKSet } = await getJose();
-  let keySet = jwksCache.get(url);
-  if (!keySet) {
-    keySet = createRemoteJWKSet(new URL(url));
-    jwksCache.set(url, keySet);
+const decodeJsonPart = (part: string): Record<string, unknown> =>
+  JSON.parse(Buffer.from(part, "base64url").toString("utf8")) as Record<
+    string,
+    unknown
+  >;
+
+/**
+ * Verify a BetterAuth JWT (EdDSA / Ed25519) against a JWKS endpoint
+ * using only Node's crypto. The previous jose dynamic import failed
+ * inside the Vercel serverless bundle, which rejected every token.
+ */
+const verifyJwt = async (
+  token: string,
+  jwksUrl: string
+): Promise<{ sub?: string }> => {
+  const [headerPart, payloadPart, signaturePart] = token.split(".");
+  if (!headerPart || !payloadPart || !signaturePart) {
+    throw new Error("Malformed JWT");
   }
-  return keySet;
+  const header = decodeJsonPart(headerPart);
+  const payload = decodeJsonPart(payloadPart);
+
+  if (header.alg !== "EdDSA") {
+    throw new Error(`Unsupported JWT alg: ${String(header.alg)}`);
+  }
+  if (typeof payload.exp === "number" && payload.exp * 1000 < Date.now()) {
+    throw new Error("JWT expired");
+  }
+
+  const keys = await fetchJwks(jwksUrl);
+  const jwk = keys.find((key) => key.kid === header.kid) ?? keys[0];
+  if (!jwk) {
+    throw new Error("No signing key in JWKS");
+  }
+  const publicKey = createPublicKey({
+    key: { kty: jwk.kty, crv: jwk.crv, x: jwk.x },
+    format: "jwk",
+  });
+  const valid = cryptoVerify(
+    null,
+    Buffer.from(`${headerPart}.${payloadPart}`),
+    publicKey,
+    Buffer.from(signaturePart, "base64url")
+  );
+  if (!valid) {
+    throw new Error("JWT signature verification failed");
+  }
+  return { sub: typeof payload.sub === "string" ? payload.sub : undefined };
 };
 
 /**
@@ -53,11 +108,8 @@ const getJWKS = async (url: string) => {
 const jwksCandidates = (token: string): string[] => {
   const candidates = [env.BETTER_AUTH_JWKS_URL, `${env.WEB_URL}/api/auth/jwks`];
   try {
-    const payloadPart = token.split(".")[1];
-    const payload = JSON.parse(
-      Buffer.from(payloadPart, "base64url").toString("utf8")
-    ) as { iss?: string };
-    if (payload.iss) {
+    const payload = decodeJsonPart(token.split(".")[1] ?? "");
+    if (typeof payload.iss === "string") {
       const issuer = new URL(payload.iss);
       const trusted =
         issuer.protocol === "https:" ||
@@ -88,13 +140,11 @@ export const verifyAuth = async (
       throw new AppError(HTTP_STATUS.UNAUTHORIZED, "Authentication token is empty");
     }
 
-    const { jwtVerify } = await getJose();
     let payload: { sub?: string } | null = null;
     let lastError: unknown = null;
     for (const jwksUrl of jwksCandidates(token)) {
       try {
-        const keySet = await getJWKS(jwksUrl);
-        payload = (await jwtVerify(token, keySet)).payload;
+        payload = await verifyJwt(token, jwksUrl);
         break;
       } catch (error) {
         lastError = error;
@@ -147,6 +197,10 @@ export const verifyAuth = async (
       next(error);
       return;
     }
+    console.error(
+      "Auth middleware error:",
+      error instanceof Error ? error.message : error
+    );
     next(new AppError(HTTP_STATUS.UNAUTHORIZED, "Invalid or expired authentication token"));
   }
 };
