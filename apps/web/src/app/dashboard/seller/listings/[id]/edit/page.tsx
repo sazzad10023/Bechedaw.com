@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
@@ -22,7 +22,6 @@ interface ListingDetailResponse {
     location: string;
     images: string[];
   };
-  hasConfirmedOrders: boolean;
 }
 
 function EditListingContent() {
@@ -30,7 +29,6 @@ function EditListingContent() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [hasConfirmedOrders, setHasConfirmedOrders] = useState(false);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -53,7 +51,6 @@ function EditListingContent() {
           setPrice(String(l.price));
           setLocation(l.location);
           setImagesText(l.images.join(", "));
-          setHasConfirmedOrders(res.data.hasConfirmedOrders);
         }
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Failed to load listing");
@@ -103,15 +100,6 @@ function EditListingContent() {
         <div className="space-y-4"><Skeleton className="h-8 w-56" /><Skeleton className="h-40 w-full" /></div>
       ) : (
         <div className="max-w-2xl space-y-4">
-          {hasConfirmedOrders && (
-            <div className="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-800">
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
-              <p>
-                This listing has existing confirmed orders and cannot be modified so buyer purchase
-                records remain accurate.
-              </p>
-            </div>
-          )}
 
           <form
             onSubmit={handleSubmit}
@@ -121,8 +109,7 @@ function EditListingContent() {
               <label className="mb-1.5 block text-sm font-medium">Title</label>
               <Input
                 required
-                disabled={hasConfirmedOrders}
-                value={title}
+                                value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
             </div>
@@ -131,8 +118,7 @@ function EditListingContent() {
               <label className="mb-1.5 block text-sm font-medium">Description</label>
               <textarea
                 required
-                disabled={hasConfirmedOrders}
-                rows={4}
+                                rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm disabled:opacity-50"
@@ -143,8 +129,7 @@ function EditListingContent() {
               <div>
                 <label className="mb-1.5 block text-sm font-medium">Condition</label>
                 <select
-                  disabled={hasConfirmedOrders}
-                  value={condition}
+                                    value={condition}
                   onChange={(e) =>
                     setCondition(e.target.value as "new" | "like-new" | "used" | "refurbished")
                   }
@@ -162,8 +147,7 @@ function EditListingContent() {
                   type="number"
                   min={1}
                   required
-                  disabled={hasConfirmedOrders}
-                  value={price}
+                                    value={price}
                   onChange={(e) => setPrice(e.target.value)}
                 />
               </div>
@@ -171,8 +155,7 @@ function EditListingContent() {
                 <label className="mb-1.5 block text-sm font-medium">Location</label>
                 <Input
                   required
-                  disabled={hasConfirmedOrders}
-                  value={location}
+                                    value={location}
                   onChange={(e) => setLocation(e.target.value)}
                 />
               </div>
@@ -184,13 +167,12 @@ function EditListingContent() {
               </label>
               <Input
                 required
-                disabled={hasConfirmedOrders}
-                value={imagesText}
+                                value={imagesText}
                 onChange={(e) => setImagesText(e.target.value)}
               />
             </div>
 
-            <Button type="submit" disabled={saving || hasConfirmedOrders} className="gap-2">
+            <Button type="submit" disabled={saving} className="gap-2">
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               Save Changes
             </Button>

@@ -253,7 +253,7 @@ router.get(
   })
 );
 
-// Approved Seller: Update own listing (ownership check + confirmed order guard)
+// Approved Seller: Update own listing (ownership check)
 router.patch(
   "/:id",
   verifyAuth,
@@ -270,16 +270,6 @@ router.patch(
       throw new AppError(HTTP_STATUS.FORBIDDEN, "You can only update your own listings");
     }
 
-    const confirmedOrderCount = await Order.countDocuments({
-      listingId: existing._id,
-      status: { $in: ["confirmed", "shipped", "delivered"] },
-    });
-    if (confirmedOrderCount > 0) {
-      throw new AppError(
-        HTTP_STATUS.CONFLICT,
-        "Cannot modify a listing with existing confirmed orders"
-      );
-    }
 
     const parsed = createListingSchema.partial().parse(req.body);
     const updated = await Listing.findByIdAndUpdate(req.params.id, parsed, { new: true });
