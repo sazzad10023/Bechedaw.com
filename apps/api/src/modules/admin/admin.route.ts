@@ -114,6 +114,40 @@ router.get(
   })
 );
 
+// Approve or reject a seller who registered directly as a seller
+// (pending sellerStatus, no seller-application record).
+router.patch(
+  "/sellers/:id/status",
+  catchAsync(async (req: Request, res: Response) => {
+    const { sellerStatus } = z
+      .object({ sellerStatus: z.enum(["approved", "rejected"]) })
+      .parse(req.body);
+    const seller = await User.findById(req.params.id);
+    if (!seller || seller.role !== "seller") {
+      throw new AppError(HTTP_STATUS.NOT_FOUND, "Seller not found");
+    }
+    seller.sellerStatus = sellerStatus;
+    await seller.save();
+    void createNotification({
+      userId: seller._id,
+      title:
+        sellerStatus === "approved"
+          ? "Seller account approved"
+          : "Seller account rejected",
+      message:
+        sellerStatus === "approved"
+          ? "Your seller account has been approved. You can now create listings."
+          : "Your seller account was not approved by the admin.",
+      type: "seller_application",
+    });
+    sendResponse(res, {
+      statusCode: HTTP_STATUS.OK,
+      message: `Seller ${sellerStatus} successfully`,
+      data: seller,
+    });
+  })
+);
+
 router.patch(
   "/sellers/:id/suspend",
   catchAsync(async (req: Request, res: Response) => {

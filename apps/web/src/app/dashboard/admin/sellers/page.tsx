@@ -93,6 +93,19 @@ function ManageSellersContent() {
     }
   };
 
+  const handleSellerStatus = async (id: string, sellerStatus: "approved" | "rejected") => {
+    try {
+      await apiRequest(`/api/admin/sellers/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ sellerStatus }),
+      });
+      toast.success(sellerStatus === "approved" ? "Seller approved" : "Seller rejected");
+      void loadSellers();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to update seller status");
+    }
+  };
+
   const handleReviewApplication = async (appId: string, status: "approved" | "rejected", reason: string) => {
     setReviewingApp(true);
     try {
@@ -293,6 +306,26 @@ function ManageSellersContent() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-2">
+                      {seller.sellerStatus === "pending" && (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="default"
+                            onClick={() => void handleSellerStatus(seller._id, "approved")}
+                            className="gap-1"
+                          >
+                            Approve
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void handleSellerStatus(seller._id, "rejected")}
+                            className="gap-1"
+                          >
+                            Reject
+                          </Button>
+                        </>
+                      )}
                       {seller.isBanned ? (
                         <Button
                           size="sm"
