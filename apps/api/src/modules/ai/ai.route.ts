@@ -184,7 +184,12 @@ const askGemini = async (
   // Try the configured model first, then known-good fallbacks: a model
   // name that is unavailable for the API key returns HTTP 404.
   const models = [
-    ...new Set([env.GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest"]),
+    ...new Set([
+      env.GEMINI_MODEL,
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-flash-lite-latest",
+    ]),
   ];
   for (const model of models) {
     try {
