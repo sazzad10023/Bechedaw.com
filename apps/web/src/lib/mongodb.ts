@@ -11,7 +11,13 @@ const globalForMongo = globalThis as unknown as {
 
 export function getMongoClient(): MongoClient {
   if (!globalForMongo.mongoClient) {
-    globalForMongo.mongoClient = new MongoClient(uri);
+    globalForMongo.mongoClient = new MongoClient(uri, {
+      maxPoolSize: 5,
+      minPoolSize: 0,
+      maxIdleTimeMS: 60_000,
+      serverSelectionTimeoutMS: 10_000,
+      retryWrites: true,
+    });
   }
   return globalForMongo.mongoClient;
 }
