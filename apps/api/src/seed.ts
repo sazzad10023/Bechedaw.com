@@ -274,7 +274,7 @@ const signUpViaWeb = async (account: SeedAccount): Promise<boolean> => {
   try {
     const response = await fetch(`${env.WEB_URL}/api/auth/sign-up/email`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Origin: env.WEB_URL },
       body: JSON.stringify({
         name: account.name,
         email: account.email,

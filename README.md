@@ -8,7 +8,7 @@ buyer reviews, aggregation-powered analytics, and an AI shopping assistant
 
 ## Live Site
 
-- **Live URL:** _To be added after Vercel deployment_ (see [Deployment](#deployment))
+- **Live URL:** https://bechedaw-web.vercel.app (API: https://bechedaw-api.vercel.app)
 - **GitHub Repository:** https://github.com/sazzad10023/Bechedaw.com (monorepo: `apps/web` client + `apps/api` server)
 
 ## Key Features
