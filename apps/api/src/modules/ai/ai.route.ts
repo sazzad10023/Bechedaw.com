@@ -181,44 +181,51 @@ const askGemini = async (
     `User message: ${message}`,
   ].join("\n");
 
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.GEMINI_MODEL)}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": env.GEMINI_API_KEY,
-        },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 512 },
-        }),
-        signal: AbortSignal.timeout(15000),
+  // Try the configured model first, then known-good fallbacks: a model
+  // name that is unavailable for the API key returns HTTP 404.
+  const models = [
+    ...new Set([env.GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest"]),
+  ];
+  for (const model of models) {
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": env.GEMINI_API_KEY,
+          },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.4, maxOutputTokens: 512 },
+          }),
+          signal: AbortSignal.timeout(15000),
+        }
+      );
+
+      if (!response.ok) {
+        console.error(`Gemini API error (${model}): HTTP ${response.status}`);
+        continue;
       }
-    );
 
-    if (!response.ok) {
-      console.error(`Gemini API error: HTTP ${response.status}`);
-      return null;
+      const data = (await response.json()) as {
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+      };
+      const text = data.candidates?.[0]?.content?.parts
+        ?.map((part) => part.text ?? "")
+        .join("")
+        .trim();
+
+      if (text) return text;
+    } catch (error) {
+      console.error(
+        `Gemini request failed (${model}):`,
+        error instanceof Error ? error.message : error
+      );
     }
-
-    const data = (await response.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] } }[];
-    };
-    const text = data.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text ?? "")
-      .join("")
-      .trim();
-
-    return text ? text : null;
-  } catch (error) {
-    console.error(
-      "Gemini request failed, using fallback reply:",
-      error instanceof Error ? error.message : error
-    );
-    return null;
   }
+  return null;
 };
 
 // Public AI shopping assistant. Recommendations always come from real
