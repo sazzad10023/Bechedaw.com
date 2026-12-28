@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Clock, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { authClient, useSession } from "@/lib/auth-client";
+import { useSession } from "@/lib/auth-client";
 import type { SellerStatus, UserRole } from "@/types";
 
 interface SessionUserWithRole {
@@ -30,47 +30,23 @@ export function AuthGuard({
   requireApprovedSeller = false,
 }: AuthGuardProps) {
   const router = useRouter();
-  const pathname = usePathname();
   const { data: session, isPending } = useSession();
-  const [verified, setVerified] = useState(false);
-  const verifyStarted = useRef(false);
 
   const user = session?.user as unknown as SessionUserWithRole | undefined;
   const userRole: UserRole = user?.role || "user";
 
   useEffect(() => {
-    if (isPending) return;
-
-    if (session) {
-      if (allowedRoles && !allowedRoles.includes(userRole)) {
-        router.replace("/unauthorized");
-      }
-      return;
+    // Authentication itself is enforced by the server layout
+    // (app/dashboard/layout.tsx). The client session store can hold a
+    // stale null right after login, so it must never bounce a signed-in
+    // user to /login; it only drives role-based routing here.
+    if (session && allowedRoles && !allowedRoles.includes(userRole)) {
+      router.replace("/unauthorized");
     }
-
-    if (verified || verifyStarted.current) return;
-    verifyStarted.current = true;
-
-    // The useSession store can hold a stale null right after login even
-    // though the cookie is valid (navbar already shows the user). Ask
-    // the server directly and only bounce to /login if it also says
-    // there is no session.
-    authClient
-      .getSession()
-      .then(({ data }) => {
-        if (data?.session) {
-          setVerified(true);
-        } else {
-          router.replace(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
-        }
-      })
-      .catch(() => {
-        router.replace(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
-      });
-  }, [allowedRoles, isPending, pathname, router, session, userRole, verified]);
+  }, [allowedRoles, router, session, userRole]);
 
   // Keep private routes from flashing or redirecting while session restores on reload
-  if (isPending || (!session && !verified)) {
+  if (isPending && !session) {
     return (
       <div className="mx-auto max-w-5xl space-y-4 px-4 py-12">
         <Skeleton className="h-8 w-56" />

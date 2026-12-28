@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getOrdersHref } from "@/constants/navigation";
 import { ApiError, apiRequest } from "@/lib/api-client";
-import { authClient, useSession } from "@/lib/auth-client";
+import { useSession } from "@/lib/auth-client";
 import { conditionLabel, formatPrice, getCategoryName, getSeller, getSellerName } from "@/lib/marketplace";
 import { cn } from "@/lib/utils";
 import type { Listing, Order, UserRole } from "@/types";
@@ -53,10 +53,7 @@ const isPaymentNotConfigured = (error: unknown): boolean =>
 export default function CheckoutPage() {
   const params = useParams<{ listingId: string }>();
   const listingId = params.listingId;
-  const router = useRouter();
-  const { data: session, isPending: sessionPending } = useSession();
-  const [sessionVerified, setSessionVerified] = useState(false);
-  const sessionVerifyStarted = useRef(false);
+  const { data: session } = useSession();
 
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,31 +66,6 @@ export default function CheckoutPage() {
 
   const role = ((session?.user as { role?: UserRole } | undefined)?.role ?? "user") as UserRole;
   const ordersHref = getOrdersHref(role);
-
-  /* Auth guard: bounce to login with a callback back to this checkout. */
-  useEffect(() => {
-    if (sessionPending || session?.user || sessionVerified) return;
-    if (sessionVerifyStarted.current) return;
-    sessionVerifyStarted.current = true;
-
-    // The useSession store can hold a stale null right after login even
-    // though the cookie is valid. Ask the server directly and only
-    // bounce to /login if it also says there is no session.
-    authClient
-      .getSession()
-      .then(({ data }) => {
-        if (data?.session) {
-          setSessionVerified(true);
-        } else {
-          toast.info("Please log in to complete your purchase.");
-          router.replace(`/login?callbackUrl=${encodeURIComponent(`/checkout/${listingId}`)}`);
-        }
-      })
-      .catch(() => {
-        toast.info("Please log in to complete your purchase.");
-        router.replace(`/login?callbackUrl=${encodeURIComponent(`/checkout/${listingId}`)}`);
-      });
-  }, [sessionPending, session, sessionVerified, listingId, router]);
 
   /* Prefill the recipient name from the signed-in user. */
   useEffect(() => {
@@ -172,7 +144,7 @@ export default function CheckoutPage() {
     }
   };
 
-  if (sessionPending || (!session?.user && !error)) {
+  if (loading && !listing && !error) {
     return (
       <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <Skeleton className="h-9 w-48" />

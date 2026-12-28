@@ -35,7 +35,12 @@ export function middleware(request: NextRequest) {
 
   // Protected routes: check for BetterAuth session cookie
   if (PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
-    const sessionCookie = request.cookies.get("better-auth.session");
+    // BetterAuth sets "__Secure-better-auth.session_token" on HTTPS
+    // (plain "better-auth.session_token" on http://localhost). Checking
+    // any other name here bounces every signed-in user to /login.
+    const sessionCookie =
+      request.cookies.get("__Secure-better-auth.session_token") ||
+      request.cookies.get("better-auth.session_token");
     if (!sessionCookie) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("callbackUrl", pathname);

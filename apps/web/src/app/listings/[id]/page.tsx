@@ -21,14 +21,12 @@ import {
   Star,
   Tag,
 } from "lucide-react";
-import { toast } from "sonner";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { ApiError, apiRequest } from "@/lib/api-client";
-import { useSession } from "@/lib/auth-client";
 import {
   asArray,
   conditionLabel,
@@ -73,7 +71,6 @@ export default function ListingDetailsPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const router = useRouter();
-  const { data: session, isPending: sessionPending } = useSession();
   const { wishlistIds, toggleWishlist, pendingWishlistId } = useWishlist();
 
   const [listing, setListing] = useState<Listing | null>(null);
@@ -188,11 +185,9 @@ export default function ListingDetailsPage() {
 
   const handleBuyNow = () => {
     if (isSold) return;
-    if (!sessionPending && !session?.user) {
-      toast.info("Please log in to complete your purchase.");
-      router.push(`/login?callbackUrl=${encodeURIComponent(`/checkout/${listing._id}`)}`);
-      return;
-    }
+    // Checkout is guarded on the server; guests are sent to login with a
+    // callback back here. The client session store can be stale right
+    // after login, so it must not decide this.
     router.push(`/checkout/${listing._id}`);
   };
 
