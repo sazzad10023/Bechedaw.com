@@ -200,7 +200,7 @@ export default function BecomeSellerPage() {
           ))}
         </div>
 
-        <div className="mt-12 rounded-3xl bg-gradient-to-br from-teal-700 to-emerald-600 px-6 py-10 text-center text-white shadow-md sm:px-10">
+        <div className="mt-12 rounded-3xl bg-gradient-to-br from-violet-700 to-violet-600 px-6 py-10 text-center text-white shadow-md sm:px-10">
           <h2 className="text-2xl font-bold tracking-tight">Ready to start selling?</h2>
           <p className="mx-auto mt-2 max-w-xl text-sm text-white/85 sm:text-base">
             Create your seller account today and list your first item as soon as an admin approves

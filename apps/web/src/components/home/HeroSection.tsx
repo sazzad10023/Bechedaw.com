@@ -61,7 +61,7 @@ export function HeroSection() {
 
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-white drop-shadow-lg sm:text-5xl lg:text-6xl">
             Buy &amp; Sell Pre-Owned Goods with{" "}
-            <span className="bg-gradient-to-r from-emerald-300 to-teal-200 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-fuchsia-300 to-violet-200 bg-clip-text text-transparent">
               Real Trust
             </span>
           </h1>
@@ -92,15 +92,15 @@ export function HeroSection() {
 
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium text-white/90">
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+              <CheckCircle2 className="h-4 w-4 text-fuchsia-300" />
               Admin-Verified Sellers
             </span>
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+              <CheckCircle2 className="h-4 w-4 text-fuchsia-300" />
               Protected Checkout
             </span>
             <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+              <CheckCircle2 className="h-4 w-4 text-fuchsia-300" />
               AI Shopping Assistant
             </span>
           </div>
@@ -116,7 +116,7 @@ export function HeroSection() {
           <div className="relative rounded-3xl border border-white/25 bg-white/10 p-5 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-6">
             <div className="mb-4 flex items-center justify-between border-b border-white/20 pb-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-emerald-200">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-fuchsia-200">
                   <Tag className="h-4 w-4" />
                 </span>
                 <div>
@@ -124,8 +124,8 @@ export function HeroSection() {
                   <p className="text-xs text-white/70">Moderated &amp; verified daily</p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-2.5 py-1 text-xs font-semibold text-emerald-200">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-fuchsia-400/20 px-2.5 py-1 text-xs font-semibold text-fuchsia-200">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-fuchsia-300" />
                 Live
               </span>
             </div>
@@ -140,7 +140,7 @@ export function HeroSection() {
                     <p className="text-sm font-semibold text-white">{item.title}</p>
                     <p className="text-xs text-white/70">{item.text}</p>
                   </div>
-                  <item.icon className="h-5 w-5 shrink-0 text-emerald-300" />
+                  <item.icon className="h-5 w-5 shrink-0 text-fuchsia-300" />
                 </div>
               ))}
 

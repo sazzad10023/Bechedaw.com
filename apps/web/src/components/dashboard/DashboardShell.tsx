@@ -99,7 +99,7 @@ export function DashboardShell({ role, title, subtitle, children }: DashboardShe
       <div>
         <div className="mb-6 flex items-center justify-between border-b border-border pb-4">
           <Link href="/" className="flex items-center gap-2 font-bold text-foreground">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-teal-600 to-emerald-600 text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-violet-600 to-violet-600 text-white">
               <ShoppingBag className="h-4 w-4" />
             </span>
             <span>
