@@ -1,5 +1,4 @@
 import { MongoClient } from "mongodb";
-import { attachDatabasePool } from "@vercel/functions";
 
 const uri =
   process.env.MONGODB_URI ||
@@ -19,10 +18,10 @@ export function getMongoClient(): MongoClient {
       serverSelectionTimeoutMS: 10_000,
       retryWrites: true,
     });
-    // Vercel freezes idle functions; without this the pooled MongoDB
-    // topology is closed on thaw and auth fails with
-    // MongoTopologyClosedError until the instance is recycled.
-    attachDatabasePool(globalForMongo.mongoClient);
+    // Do NOT attachDatabasePool() here: it closes the MongoClient when
+    // Vercel suspends the function, and a closed MongoClient cannot be
+    // reused on thaw (MongoTopologyClosedError on every auth request).
+    // The driver reconnects dead sockets on its own after freeze/thaw.
   }
   return globalForMongo.mongoClient;
 }
