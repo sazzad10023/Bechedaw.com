@@ -57,6 +57,7 @@ router.get(
     const wishlistCount = userDoc?.wishlist?.length
       ? await Listing.countDocuments({
           _id: { $in: userDoc.wishlist },
+          status: { $in: ["approved", "active"] },
           isDeleted: { $ne: true },
         })
       : 0;
