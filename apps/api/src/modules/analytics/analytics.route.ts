@@ -52,13 +52,22 @@ router.get(
 
     const stats = orderStats[0] ?? { totalOrders: 0, totalAmountSpent: 0 };
 
+    // Count only wishlist entries whose listing still exists, so the
+    // dashboard count matches the wishlist page.
+    const wishlistCount = userDoc?.wishlist?.length
+      ? await Listing.countDocuments({
+          _id: { $in: userDoc.wishlist },
+          isDeleted: { $ne: true },
+        })
+      : 0;
+
     sendResponse(res, {
       statusCode: HTTP_STATUS.OK,
       message: "User analytics fetched successfully",
       data: {
         totalOrders: stats.totalOrders,
         totalAmountSpent: stats.totalAmountSpent,
-        wishlistCount: userDoc?.wishlist?.length ?? 0,
+        wishlistCount,
         recentOrders,
         recentReviews,
       },

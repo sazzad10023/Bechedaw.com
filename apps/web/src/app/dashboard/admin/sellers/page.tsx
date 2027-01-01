@@ -138,6 +138,12 @@ function ManageSellersContent() {
   });
 
   const pendingApps = applications.filter((a) => a.status === "pending");
+  // Directly registered sellers are pending without an application record,
+  // so the header count must include them too.
+  const pendingDirectSellers = sellers.filter(
+    (s) => s.sellerStatus === "pending"
+  );
+  const pendingTotal = pendingApps.length + pendingDirectSellers.length;
 
   return (
     <DashboardShell
@@ -193,13 +199,15 @@ function ManageSellersContent() {
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
             <Clock className="h-4 w-4" /> Pending Seller Applications
             <span className="ml-auto text-xs font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
-              {pendingApps.length}
+              {pendingTotal}
             </span>
           </h2>
         </div>
         {pendingApps.length === 0 ? (
           <div className="px-6 py-8 text-center text-sm text-muted-foreground">
-            No pending seller applications.
+            {pendingDirectSellers.length > 0
+              ? "No pending applications. Pending sellers are in the table below."
+              : "No pending seller applications."}
           </div>
         ) : (
           <div className="divide-y divide-border">
