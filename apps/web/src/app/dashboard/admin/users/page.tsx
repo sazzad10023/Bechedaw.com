@@ -117,12 +117,14 @@ function ManageUsersContent() {
           />
         </div>
         <div className="flex gap-2">
+          {banTarget && (
           <Button
-            onClick={() => handleBan(banTarget!.id, banTarget!.name, false)}
+            onClick={() => handleBan(banTarget.id, banTarget.name, false)}
             disabled={banning}
           >
             {banning ? "Processing..." : "Confirm Ban"}
           </Button>
+          )}
         </div>
       </div>
 

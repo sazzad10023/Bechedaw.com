@@ -11,6 +11,7 @@ import { sendResponse } from "../../utils/sendResponse";
 import { Listing } from "../listing/listing.model";
 import { Order } from "../order/order.model";
 import { Review } from "../review/review.model";
+import { SellerApplication } from "../sellerApplication/sellerApplication.model";
 import { User } from "../user/user.model";
 
 const router = Router();
@@ -171,6 +172,8 @@ router.get(
       monthlyListings,
       monthlyOrders,
       popularCategories,
+      sellerApplicationCounts,
+      sellerApprovalTrend,
     ] = await Promise.all([
       User.aggregate([
         {
@@ -253,6 +256,21 @@ router.get(
           },
         },
       ]),
+      SellerApplication.aggregate([
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
+      SellerApplication.aggregate([
+        { $match: { status: "approved", reviewedAt: { $ne: null } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: "%Y-%m", date: "$reviewedAt" } },
+            approved: { $sum: 1 },
+          },
+        },
+        { $sort: { _id: 1 } },
+        { $limit: 12 },
+        { $project: { _id: 0, month: "$_id", approved: 1 } },
+      ]),
     ]);
 
     let totalUsers = 0;
@@ -298,6 +316,12 @@ router.get(
         monthlyListings,
         monthlyOrders,
         popularCategories,
+        pendingSellerApplications:
+          sellerApplicationCounts.find((r) => r._id === "pending")?.count ?? 0,
+        sellerApplications: Object.fromEntries(
+          sellerApplicationCounts.map((r) => [r._id as string, r.count as number])
+        ),
+        sellerApprovalTrend,
       },
     });
   })

@@ -108,12 +108,15 @@ router.get(
       newest: { createdAt: -1 },
       oldest: { createdAt: 1 },
       price_asc: { price: 1 },
+      "price-asc": { price: 1 },
       price_low: { price: 1 },
       "price-low": { price: 1 },
       price_desc: { price: -1 },
+      "price-desc": { price: -1 },
       price_high: { price: -1 },
       "price-high": { price: -1 },
       views: { views: -1 },
+      popular: { views: -1 },
       featured: { isFeatured: -1, createdAt: -1 },
     };
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Facebook, Instagram, Linkedin, Mail, MapPin, Phone, Send, ShoppingBag, Youtube } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useSession } from "@/lib/auth-client";
 import { Input } from "@/components/ui/input";
 
 /** Official X (formerly Twitter) logo — lucide's Twitter bird is deprecated. */
@@ -41,6 +42,10 @@ const SOCIALS = [
 
 export function Footer() {
   const [email, setEmail] = useState("");
+  const { data: session } = useSession();
+  const quickLinks = session?.user
+    ? QUICK_LINKS.filter((l) => l.label !== "Login" && l.label !== "Register")
+    : QUICK_LINKS;
 
   const handleNewsletter = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -91,7 +96,7 @@ export function Footer() {
         <nav aria-label="Quick links" className="lg:col-span-2">
           <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Quick Links</h3>
           <ul className="mt-4 space-y-2.5 text-sm">
-            {QUICK_LINKS.map((link) => (
+            {quickLinks.map((link) => (
               <li key={link.href + link.label}>
                 <Link href={link.href} className="text-muted-foreground transition-colors hover:text-primary">
                   {link.label}

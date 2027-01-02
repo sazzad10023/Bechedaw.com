@@ -41,6 +41,7 @@ function ManageListingsContent() {
   const [moderating, setModerating] = useState(false);
 
   const loadListings = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await apiRequest<AdminListing[]>(
         `/api/admin/listings?q=${encodeURIComponent(search)}&status=${encodeURIComponent(statusFilter)}&sort=${encodeURIComponent(sort)}`

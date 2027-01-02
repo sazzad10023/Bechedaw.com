@@ -415,14 +415,14 @@ router.patch(
       {
         userId: order.buyerId,
         title: "Refund issued",
-        message: `Your order ${order._id.toString()} (৳${order.amount}) has been refunded.`,
+        message: `Your order ${order._id.toString()} (BDT ${order.amount}) has been refunded.`,
         type: "refund",
         link: `/dashboard/user/orders/${order._id.toString()}`,
       },
       {
         userId: order.sellerId,
         title: "Order refunded",
-        message: `Order ${order._id.toString()} (৳${order.amount}) was refunded by an admin.`,
+        message: `Order ${order._id.toString()} (BDT ${order.amount}) was refunded by an admin.`,
         type: "refund",
         link: "/dashboard/seller/sales",
       },

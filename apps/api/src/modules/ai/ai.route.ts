@@ -170,11 +170,11 @@ const askGemini = async (
 
   const prompt = [
     "You are the shopping assistant for Bechedaw.com, a Bangladeshi community marketplace for pre-owned items.",
-    "Answer the user's message helpfully and briefly (under 150 words).",
+    "Answer the user's message helpfully and briefly (under 150 words). Plain text only, no markdown.",
     "CRITICAL RULES:",
     "- Only recommend listings from the LISTINGS JSON below. Never invent listings, prices, locations, or sellers.",
     "- If no listing matches, say so honestly and suggest browsing categories.",
-    "- Prices are in Bangladeshi taka (৳).",
+    "- Prices are in Bangladeshi taka (BDT ).",
     "Marketplace facts: buyers place an order then pay via Stripe checkout; sellers must apply and be admin-approved before posting listings; listings go live after admin approval; reviews can be left once per delivered order.",
     `Available categories: ${categoryNames.join(", ") || "none yet"}.`,
     `LISTINGS JSON: ${JSON.stringify(sanitizedListings)}`,
@@ -360,7 +360,7 @@ router.post(
     }
 
     const geminiReply = await askGemini(message, listings, categoryNames);
-    const reply = geminiReply ?? fallbackReply(message, listings, maxPrice);
+    const reply = (geminiReply ?? fallbackReply(message, listings, maxPrice)).replace(/\*\*/g, "");
 
     sendResponse(res, {
       statusCode: HTTP_STATUS.OK,

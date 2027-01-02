@@ -40,6 +40,7 @@ interface SellerApplication {
 function ManageSellersContent() {
   const [sellers, setSellers] = useState<AdminSeller[]>([]);
   const [applications, setApplications] = useState<SellerApplication[]>([]);
+  const [appsLoading, setAppsLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"pending" | "approved" | "rejected" | "">("");
   const [search, setSearch] = useState("");
@@ -53,16 +54,14 @@ function ManageSellersContent() {
   const loadSellers = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiRequest<AdminSeller[]>(
-        `/api/admin/sellers?sellerStatus=${encodeURIComponent(filter)}`
-      );
+      const res = await apiRequest<AdminSeller[]>("/api/admin/sellers");
       setSellers(res.data ?? []);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to load sellers");
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, []);
 
   const loadApplications = useCallback(async () => {
     try {
@@ -72,6 +71,8 @@ function ManageSellersContent() {
       setApplications(res.data ?? []);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to load seller applications");
+    } finally {
+      setAppsLoading(false);
     }
   }, []);
 
@@ -199,11 +200,13 @@ function ManageSellersContent() {
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
             <Clock className="h-4 w-4" /> Pending Seller Applications
             <span className="ml-auto text-xs font-semibold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
-              {pendingTotal}
+              {loading ? "…" : pendingTotal}
             </span>
           </h2>
         </div>
-        {pendingApps.length === 0 ? (
+        {appsLoading || loading ? (
+          <div className="px-6 py-8 text-center text-sm text-muted-foreground">Loading…</div>
+        ) : pendingApps.length === 0 ? (
           <div className="px-6 py-8 text-center text-sm text-muted-foreground">
             {pendingDirectSellers.length > 0
               ? "No pending applications. Pending sellers are in the table below."

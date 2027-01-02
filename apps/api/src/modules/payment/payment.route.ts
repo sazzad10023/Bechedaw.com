@@ -108,6 +108,7 @@ router.post(
     try {
       session = await stripe.checkout.sessions.create({
         mode: "payment",
+        branding_settings: { display_name: "Bechedaw.com" },
         client_reference_id: order._id.toString(),
         customer_email: req.user!.email,
         line_items: [

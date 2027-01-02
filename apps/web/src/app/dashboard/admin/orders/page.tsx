@@ -36,6 +36,7 @@ function ManageOrdersContent() {
   const [refunding, setRefunding] = useState(false);
 
   const loadOrders = useCallback(async () => {
+    setLoading(true);
     try {
       const res = await apiRequest<AdminOrder[]>(
         `/api/admin/orders?q=${encodeURIComponent(search)}&status=${encodeURIComponent(statusFilter)}&paymentStatus=${encodeURIComponent(paymentFilter)}&date=${encodeURIComponent(dateFilter)}`

@@ -18,6 +18,7 @@ interface CategoryOption {
 function CreateListingContent() {
   const router = useRouter();
   const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   const [title, setTitle] = useState("");
@@ -39,6 +40,8 @@ function CreateListingContent() {
         }
       } catch {
         // Leave empty if none exist yet
+      } finally {
+        setCategoriesLoading(false);
       }
     };
     void loadCategories();
@@ -127,7 +130,7 @@ function CreateListingContent() {
               className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
             >
               {categories.length === 0 ? (
-                <option value="">No active categories</option>
+                <option value="">{categoriesLoading ? "Loading categories…" : "No active categories"}</option>
               ) : (
                 categories.map((cat) => (
                   <option key={cat._id} value={cat._id}>
@@ -191,7 +194,7 @@ function CreateListingContent() {
           />
         </div>
 
-        <Button type="submit" disabled={submitting || categories.length === 0} className="gap-2">
+        <Button type="submit" disabled={submitting || categoriesLoading || categories.length === 0} className="gap-2">
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
           Submit Listing
         </Button>

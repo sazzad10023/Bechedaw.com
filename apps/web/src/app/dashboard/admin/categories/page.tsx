@@ -56,7 +56,7 @@ function ManageCategoriesContent() {
   const handleDelete = async (id: string) => {
     setDeleting(true);
     try {
-      await apiRequest(`/api/admin/categories/${id}`, { method: "DELETE" });
+      await apiRequest(`/api/categories/${id}`, { method: "DELETE" });
       toast.success("Category deleted");
       setDeleteTarget(null);
       void loadCategories();
@@ -71,7 +71,7 @@ function ManageCategoriesContent() {
     if (!editingTarget) return;
     setSaving(true);
     try {
-      await apiRequest(`/api/admin/categories/${editingTarget._id}`, {
+      await apiRequest(`/api/categories/${editingTarget._id}`, {
         method: "PATCH",
         body: JSON.stringify({
           name: editingName.trim(),
@@ -97,7 +97,7 @@ function ManageCategoriesContent() {
     }
     setCreating(true);
     try {
-      await apiRequest("/api/admin/categories", {
+      await apiRequest("/api/categories", {
         method: "POST",
         body: JSON.stringify({
           name: createName.trim(),

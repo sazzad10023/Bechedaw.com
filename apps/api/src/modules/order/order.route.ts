@@ -75,7 +75,7 @@ router.post(
     void createNotification({
       userId: listing.sellerId,
       title: "New order received",
-      message: `${req.user!.name} placed an order for "${listing.title}" (৳${listing.price}).`,
+      message: `${req.user!.name} placed an order for "${listing.title}" (BDT ${listing.price}).`,
       type: "order",
       link: "/dashboard/seller/sales",
     });
@@ -138,7 +138,7 @@ router.patch(
     void createNotification({
       userId: order.sellerId,
       title: "Order cancelled",
-      message: `The buyer cancelled order ${order._id.toString()} (৳${order.amount}).`,
+      message: `The buyer cancelled order ${order._id.toString()} (BDT ${order.amount}).`,
       type: "order",
       link: "/dashboard/seller/sales",
     });
@@ -264,7 +264,7 @@ router.patch(
     void createNotification({
       userId: order.buyerId,
       title: "Your order has shipped",
-      message: `Order ${order._id.toString()} (৳${order.amount}) is on its way to you.`,
+      message: `Order ${order._id.toString()} (BDT ${order.amount}) is on its way to you.`,
       type: "shipping",
       link: `/dashboard/user/orders/${order._id.toString()}`,
     });
@@ -311,7 +311,7 @@ router.patch(
     void createNotification({
       userId: order.sellerId,
       title: "Order delivered",
-      message: `Order ${order._id.toString()} (৳${order.amount}) was marked as delivered.`,
+      message: `Order ${order._id.toString()} (BDT ${order.amount}) was marked as delivered.`,
       type: "delivery",
       link: "/dashboard/seller/sales",
     });

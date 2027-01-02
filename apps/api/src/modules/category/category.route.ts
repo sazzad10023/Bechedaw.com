@@ -11,7 +11,7 @@ import { Category } from "./category.model";
 const createCategorySchema = z.object({
   name: z.string().trim().min(2).max(80),
   description: z.string().trim().max(500).optional(),
-  image: z.string().url("Valid image URL is required"),
+  image: z.string().url("Valid image URL is required").optional().or(z.literal("")),
   isActive: z.boolean().optional(),
 });
 
